@@ -1,0 +1,104 @@
+================================================================================
+22 — CUSTOM NODES (ÖZEL DÜĞÜM GELİŞTİRME)
+================================================================================
+n8n genişletilebilirdir: TypeScript ile kendi node'unuzu ve credential'ınızı
+geliştirip paketleyebilir, npm'e yayınlayabilir veya self-host'a kurabilirsiniz.
+
+--------------------------------------------------------------------------------
+1. NE ZAMAN ÖZEL NODE?
+--------------------------------------------------------------------------------
+  * İç/özel API'leri sarmalamak (HTTP Request yerine bakımlı node).
+  * Özel auth akışları yönetmek.
+  * Topluluk node kütüphanesinde olmayan bir servisi entegre etmek.
+  * Ekibe yeniden kullanılabilir, paketlenmiş bir modül sunmak.
+Not: Çoğu durumda HTTP Request + Code node yeterlidir; özel node, tekrar
+kullanılabilir/dağıtılabilir bir paket gerektiğinde mantıklıdır.
+
+--------------------------------------------------------------------------------
+2. BAŞLANGIÇ: n8n-nodes-starter
+--------------------------------------------------------------------------------
+  * Resmi şablon: github.com/n8n-io/n8n-nodes-starter
+  * git clone ile başla, npm install yap.
+  * Yapı:
+      nodes/        → node tanımları (*.node.ts)
+      credentials/  → credential tanımları (*.credentials.ts)
+      package.json  → n8n metadata (n8n alanı: nodes/credentials yolları)
+  * Geliştirme: npm run build, npm run dev; lint için npm run lint.
+
+--------------------------------------------------------------------------------
+3. NODE GELİŞTİRME YAKLAŞIMLARI
+--------------------------------------------------------------------------------
+  A) DECLARATIVE (bildirimsel) — önerilen (REST API'ler için):
+     * JSON-benzeri tanımla; routing ile istekleri tarif et.
+     * Daha az kod, daha kolay bakım; çoğu REST entegrasyonu için yeterli.
+  B) PROGRAMMATIC (programatik):
+     * execute() metodunda tam kontrol; karmaşık mantık, ikili veri,
+       özel akışlar için.
+
+NODE'UN TEMEL PARÇALARI (INodeType):
+  * description: displayName, name, group, version, inputs/outputs,
+    properties (UI alanları), credentials.
+  * properties: Resource/Operation, alanlar, gösterim koşulları
+    (displayOptions).
+  * execute() veya routing: çalışma mantığı.
+
+--------------------------------------------------------------------------------
+4. CREDENTIAL GELİŞTİRME (ICredentialType)
+--------------------------------------------------------------------------------
+Credential'lar n8n-workflow paketindeki ICredentialType arayüzünü uygulayan
+sınıflardır. Tanımlar:
+  * name, displayName.
+  * properties: Toplanacak alanlar (accessToken, apiKey, vb.).
+  * authenticate: Verinin HTTP isteğine nasıl enjekte edileceği.
+  * test: Credential doğrulama isteği.
+
+ÖRNEK (property mapping, expression ile):
+  // İstek başlığına token enjekte etme
+  Authorization: '=token {{$credentials?.accessToken}}'
+
+Tipik örnekler: API Key credential (Access Token) ve OAuth2 credential
+(GithubIssuesApi.credentials.ts / GithubIssuesOAuth2Api.credentials.ts gibi).
+
+--------------------------------------------------------------------------------
+5. NODE'U TEST ETME / YEREL KURULUM
+--------------------------------------------------------------------------------
+  * npm run build sonrası, custom node'u yerel n8n'e bağla:
+      - ~/.n8n/custom/ dizinine link/koy, veya
+      - npm link ile geliştirme akışı.
+  * n8n'i yeniden başlat; node arama panelinde görünür.
+  * Self-host: Docker'da custom node'ları volume ile mount edebilirsiniz.
+
+--------------------------------------------------------------------------------
+6. YAYINLAMA (npm) VE COMMUNITY NODES
+--------------------------------------------------------------------------------
+  * package.json'da "n8n" alanını doğru doldur (keywords: n8n-community-
+    node-package).
+  * npm publish ile yayınla.
+  * Kullanıcılar Settings > Community Nodes ile npm paket adıyla kurar.
+  * Self-host'ta custom registry desteklenir (2026: custom registry ile
+    yeniden kurulum sorunu düzeltildi).
+
+--------------------------------------------------------------------------------
+7. KALİTE VE STANDARTLAR
+--------------------------------------------------------------------------------
+  * n8n dokümanları/kod tabanı Vale (prose linter) ve onaylı sözlük kullanır.
+  * Node'larda tutarlı isimlendirme, açık displayName ve açıklamalar.
+  * Hata yönetimi: NodeApiError/NodeOperationError ile anlamlı hatalar.
+  * Item'ları doğru formatta döndür ({ json: {...} }).
+  * Pagination, retry ve rate-limit'i destekle.
+
+--------------------------------------------------------------------------------
+8. GELİŞTİRİCİ KAYNAKLARI
+--------------------------------------------------------------------------------
+  * docs.n8n.io/integrations/creating-nodes/ (node geliştirme rehberi).
+  * n8n-nodes-starter şablonu.
+  * n8n-workflow ve n8n-core npm paketleri (tipler/yardımcılar).
+  * Topluluk forumu ve DeepWiki dokümantasyon analizleri.
+
+--------------------------------------------------------------------------------
+9. NODE TİP ADLANDIRMASI (hatırlatma)
+--------------------------------------------------------------------------------
+  * Çekirdek: n8n-nodes-base.<nodeName>
+  * AI/LangChain: n8n-nodes-langchain.<nodeName>
+  * Topluluk: paket adına göre (örn. n8n-nodes-<servis>.<nodeName>)
+================================================================================

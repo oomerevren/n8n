@@ -1,0 +1,63 @@
+================================================================================
+n8n KAPSAMLI REHBER — 2026 HAZİRAN GÜNCEL
+================================================================================
+
+Bu klasör, n8n iş akışı otomasyon platformunun resmi dokümantasyonu
+(docs.n8n.io) ile topluluk/blog kaynakları temel alınarak hazırlanmış,
+Türkçe anlatımlı + İngilizce teknik terimli kapsamlı bir rehberdir.
+
+Hazırlanma tarihi: 2026-06-20
+Referans alınan n8n sürümü: n8n 2.x serisi (2.10 – 2.15, Mart–Haziran 2026)
+Kaynaklar: docs.n8n.io (resmi), n8n release notes (GitHub), n8n blog,
+           topluluk forumları ve 2026 tarihli teknik blog yazıları.
+
+--------------------------------------------------------------------------------
+NOT — SÜRÜM VE DOĞRULUK
+--------------------------------------------------------------------------------
+* 2026 Ocak'ta n8n 2.0 yayınlandı; "Canvas" arayüzü yenilendi, native
+  LangChain/AI Agent düğümleri çekirdeğe taşındı, autosave geldi.
+* Haziran 2026 itibariyle en güncel sürüm 2.15 civarındadır.
+* MySQL/MariaDB v1.0'dan itibaren deprecated'tir; PostgreSQL önerilir.
+* Bazı AI özellikleri önce Cloud'a, 4-8 hafta sonra self-hosted'a gelir.
+* Resmi doküman daima en güncel kaynaktır: https://docs.n8n.io
+
+--------------------------------------------------------------------------------
+DOSYA İNDEKSİ
+--------------------------------------------------------------------------------
+00_OKUBENI_indeks.txt ............ Bu dosya (genel bakış + içindekiler)
+01_giris_ve_temel_kavramlar.txt .. n8n nedir, temel terimler, mimari
+02_kurulum_ve_surumler.txt ....... Cloud / npm / Docker / sürüm seçimi
+03_editor_ve_canvas_arayuzu.txt .. UI, canvas, NDV, kısayollar
+04_workflow_temelleri.txt ........ İş akışı oluşturma, bileşenler, ayarlar
+05_node_kavrami_ve_turleri.txt ... Node tipleri, trigger/action, cluster
+06_trigger_nodelar.txt ........... Tetikleyici düğümler detaylı
+07_core_nodelar.txt .............. Çekirdek düğümler (HTTP, IF, Code vb.)
+08_data_yapisi_ve_akisi.txt ...... Veri yapısı, item, binary, mapping
+09_expressions_ifadeler.txt ...... Expression sözdizimi ve değişkenler
+10_builtin_methods_variables.txt . Yerleşik metodlar ve değişkenler ($json vb.)
+11_code_node_js_python.txt ....... Code node, JavaScript ve Python
+12_flow_logic_akis_kontrolu.txt .. Dallanma, döngü, merge, birleştirme
+13_error_handling_hata_yonetimi.txt Hata yönetimi, retry, error workflow
+14_credentials_kimlik_bilgileri.txt Credential sistemi, OAuth, güvenlik
+15_advanced_ai_langchain.txt ..... AI Agent, Chains, Memory, Tools
+16_rag_vector_store.txt .......... RAG, embeddings, vector store düğümleri
+17_app_integrations_entegrasyonlar.txt  Popüler uygulama entegrasyonları
+18_hosting_self_hosting.txt ...... Self-host, Docker Compose, env değişkenleri
+19_scaling_queue_mode.txt ........ Ölçekleme, queue mode, worker, Redis
+20_security_guvenlik.txt ......... Güvenlik, şifreleme, RBAC, secrets
+21_api_ve_webhook.txt ............ Public API, Webhook düğümü, MCP
+22_custom_nodes_gelistirme.txt ... Özel node geliştirme, npm paketleme
+23_enterprise_ozellikler.txt ..... Projeler, SSO, environments, git
+24_cli_backup_bakim.txt .......... CLI komutları, yedekleme, bakım
+25_ipuclari_best_practices.txt ... En iyi uygulamalar, sık hatalar, ipuçları
+
+--------------------------------------------------------------------------------
+NASIL OKUNMALI?
+--------------------------------------------------------------------------------
+* Yeni başlıyorsanız: 01 → 02 → 03 → 04 → 08 → 09 sırasıyla okuyun.
+* Geliştiriciyseniz: 09 → 10 → 11 → 22 derinlemesine bakın.
+* AI ajanı kuracaksanız: 15 → 16 → 17 odaklanın.
+* Production'a alacaksanız: 18 → 19 → 20 → 24 kritik öneme sahip.
+
+İyi okumalar!
+================================================================================

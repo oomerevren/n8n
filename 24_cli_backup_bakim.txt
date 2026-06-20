@@ -1,0 +1,112 @@
+================================================================================
+24 — CLI, YEDEKLEME VE BAKIM
+================================================================================
+
+--------------------------------------------------------------------------------
+1. n8n CLI TEMEL KOMUTLAR
+--------------------------------------------------------------------------------
+  n8n start              # n8n'i başlat
+  n8n start --tunnel     # geçici tünel ile dış webhook testi (sadece test)
+  n8n worker             # worker süreci (queue mode)
+  n8n webhook            # webhook süreci (queue mode, isteğe bağlı)
+  n8n --version          # sürüm
+  n8n executeBatch       # toplu çalıştırma (bazı sürümlerde)
+
+NOT: Docker'da bu komutlar container "command" olarak verilir
+(örn. command: worker).
+
+--------------------------------------------------------------------------------
+2. İÇE/DIŞA AKTARMA (Export / Import) — Yedekleme Temeli
+--------------------------------------------------------------------------------
+İŞ AKIŞLARI:
+  n8n export:workflow --all --output=backups/workflows/
+  n8n export:workflow --id=<ID> --output=backups/wf.json
+  n8n import:workflow --input=backups/workflows/
+  # --separate ile her workflow ayrı dosya:
+  n8n export:workflow --all --separate --output=backups/workflows/
+
+CREDENTIAL'LAR:
+  n8n export:credentials --all --output=backups/credentials/
+  n8n import:credentials --input=backups/credentials/
+  # --decrypted ile şifresiz dışa aktarma (DİKKAT: hassas! güvenli sakla):
+  n8n export:credentials --all --decrypted --output=...
+
+ÖNEMLİ:
+  * Şifreli credential export'u N8N_ENCRYPTION_KEY olmadan import EDİLEMEZ.
+  * Encryption key'i yedeğinizin yanında MUTLAKA saklayın.
+
+--------------------------------------------------------------------------------
+3. VERİTABANI YEDEĞİ (PostgreSQL)
+--------------------------------------------------------------------------------
+  # Yedek al:
+  pg_dump -U n8n -h <host> n8n > backups/n8n_$(date +%F).sql
+
+  # Geri yükle:
+  psql -U n8n -h <host> n8n < backups/n8n_2026-06-20.sql
+
+  * SQLite kullanıyorsanız ~/.n8n/database.sqlite dosyasını kopyalayın.
+  * Volume yedeği: /home/node/.n8n dizinini (config + encryption key)
+    yedekleyin.
+
+--------------------------------------------------------------------------------
+4. TAM YEDEKLEME STRATEJİSİ (Önerilen)
+--------------------------------------------------------------------------------
+  1) PostgreSQL pg_dump (iş akışı, yürütme, credential meta).
+  2) n8n export:workflow --all (okunabilir/portable JSON, git'e uygun).
+  3) N8N_ENCRYPTION_KEY'i güvenli kasada sakla (olmazsa credential geri gelmez).
+  4) ~/.n8n config dizini (custom node'lar, ayarlar).
+  5) Otomatikleştir: bir cron job veya bir n8n iş akışı (Schedule Trigger)
+     ile düzenli yedek + uzak depolamaya (S3) yükleme.
+
+--------------------------------------------------------------------------------
+5. GİT İLE VERSİYONLAMA
+--------------------------------------------------------------------------------
+  * Community: export:workflow --separate ile JSON'ları git deposunda tut.
+  * Enterprise: yerleşik Source Control (git) ile ortam/versiyon yönetimi
+    (bkz. dosya 23).
+  * Public API ile CI/CD'de otomatik deploy/yedek (bkz. dosya 21).
+
+--------------------------------------------------------------------------------
+6. GÜNCELLEME / UPGRADE
+--------------------------------------------------------------------------------
+  Docker:
+    docker pull docker.n8n.io/n8nio/n8n:latest
+    docker compose down && docker compose up -d   # aynı volume ile
+  npm:
+    npm update -g n8n
+  ÖNCE:
+    * Yedek al (DB + encryption key + workflow export).
+    * Sürüm notlarını breaking changes için oku.
+    * n8n'in "upgrade raporu"nu kullan (n8n 2.0+): hangi workflow/ayar
+      kırılacak gösterir (workflow-level ve instance-level, severity ile).
+  SONRA:
+    * Kritik iş akışlarını test et.
+
+--------------------------------------------------------------------------------
+7. EXECUTION DATA BAKIMI (DB Şişmesini Önleme)
+--------------------------------------------------------------------------------
+  EXECUTIONS_DATA_PRUNE=true
+  EXECUTIONS_DATA_MAX_AGE=336      # saat
+  EXECUTIONS_DATA_SAVE_ON_SUCCESS=all|none
+  EXECUTIONS_DATA_SAVE_ON_ERROR=all
+  * Eski yürütmeleri otomatik temizle; binary'leri DB dışına al.
+  * Logları rotate et; disk doluluğunu izle.
+
+--------------------------------------------------------------------------------
+8. İZLEME / SAĞLIK
+--------------------------------------------------------------------------------
+  * /healthz endpoint (N8N_PATH ile uyumlu — 2026 düzeltmesi).
+  * Prometheus metrikleri (N8N_METRICS).
+  * OTEL trace (2026) ile workflow-level gözlemlenebilirlik.
+  * Executions listesi + Insights ile başarı/başarısızlık takibi.
+
+--------------------------------------------------------------------------------
+9. FELAKET KURTARMA (DR) KONTROL LİSTESİ
+--------------------------------------------------------------------------------
+  [ ] Düzenli otomatik DB yedeği (test edilmiş geri yükleme).
+  [ ] Encryption key güvenli ve erişilebilir.
+  [ ] Workflow JSON export'ları git'te.
+  [ ] Volume / config yedeği.
+  [ ] Geri yükleme prosedürü dokümante ve denenmiş.
+  [ ] Uzak (off-site) yedek kopyası.
+================================================================================

@@ -1,0 +1,92 @@
+================================================================================
+21 — PUBLIC API, WEBHOOK VE MCP
+================================================================================
+
+--------------------------------------------------------------------------------
+1. n8n PUBLIC API
+--------------------------------------------------------------------------------
+n8n, instance'ı programatik yönetmek için bir REST API sunar.
+  * Etkinleştirme: Settings > n8n API > API key oluştur.
+  * Kimlik doğrulama: API key header'ı (X-N8N-API-KEY).
+  * Base URL: https://<n8n-host>/api/v1/
+  * Dokümantasyon: docs.n8n.io/api/ (OpenAPI spec mevcut).
+
+YAPABİLECEKLERİNİZ (uç noktalar):
+  * Workflows: listele, oluştur, getir, güncelle, sil, aktif et/pasif et.
+  * Executions: listele, getir, sil.
+  * Credentials: oluştur, sil (şema getir).
+  * Tags: yönet.
+  * Users / Projects / Variables (sürüm ve plana göre).
+  * 2026: workflow ARCHIVE / UNARCHIVE uç noktaları, role-mapping-rule
+    CRUD ve reorder (POST .../move), API coverage manifest.
+
+KULLANIM ÖRNEĞİ (cURL):
+  curl -X GET "https://n8n.example.com/api/v1/workflows" \
+       -H "X-N8N-API-KEY: <API_KEY>"
+
+--------------------------------------------------------------------------------
+2. WEBHOOK NODE (Gelen İstekler)
+--------------------------------------------------------------------------------
+Webhook node, dışarıdan HTTP isteğiyle iş akışı tetikler.
+  * Bir URL üretir: Test URL (editörde) ve Production URL (aktifken).
+  * Method: GET/POST/PUT/PATCH/DELETE/HEAD.
+  * Path: özelleştirilebilir yol parçası.
+  * Authentication: None / Basic / Header / JWT.
+  * Response Mode:
+      - On Received (Immediately): hemen yanıt döndür.
+      - When Last Node Finishes: akış bitince yanıt.
+      - Using 'Respond to Webhook' Node: özel yanıt (status, body, header).
+  * Gelen veriye erişim: {{ $json.body }}, {{ $json.headers }},
+    {{ $json.query }}, {{ $json.params }}.
+
+GÜVENLİK:
+  * Auth + HMAC imza doğrulama kullanın.
+  * Production'da WEBHOOK_URL doğru olmalı (ters proxy, N8N_PROXY_HOPS).
+
+--------------------------------------------------------------------------------
+3. RESPOND TO WEBHOOK NODE
+--------------------------------------------------------------------------------
+  * Webhook'a özel yanıt döndürür: status code, body (JSON/text/binary),
+    header'lar. API benzeri endpoint'ler kurmak için.
+  * Response Mode "Using Respond to Webhook Node" seçili olmalı.
+
+--------------------------------------------------------------------------------
+4. WAIT NODE İLE RESUME URL (Async)
+--------------------------------------------------------------------------------
+  * Wait node "On Webhook Call" modunda $execution.resumeUrl üretir.
+  * Onay (approval), uzun süreli süreçler, harici callback için dışarıdan
+    bu URL'ye istek atınca akış devam eder.
+
+--------------------------------------------------------------------------------
+5. WEBHOOK vs POLLING (Trigger seçimi)
+--------------------------------------------------------------------------------
+  * Webhook: Anlık, verimli; servis webhook desteklemeli, n8n dışarıdan
+    erişilebilir olmalı.
+  * Polling: n8n aralıkla sorgular; basit ama gecikmeli ve kota tüketir.
+
+--------------------------------------------------------------------------------
+6. MCP (MODEL CONTEXT PROTOCOL) — 2026
+--------------------------------------------------------------------------------
+  * n8n, AI ajanlarının harici araçlara standart bir protokolle erişmesi
+    için MCP'yi destekler.
+  * MCP tool çağrılarında OAuth2 token yenileme (401'de refresh).
+  * MCP OAuth client yönetimi (oluşturma/silme, ownership kontrolü).
+  * "Test workflow" MCP tool'u (2026): iş akışlarını ajan üzerinden test.
+  * n8n hem MCP istemcisi (ajan tool'ları çağırır) hem de potansiyel olarak
+    MCP sunucusu rollerinde kullanılabilir.
+
+--------------------------------------------------------------------------------
+7. EMBEDDED / FORM ENDPOINT'LERİ
+--------------------------------------------------------------------------------
+  * Form Trigger ile barındırılan web formları (form gönderimi = trigger).
+  * Chat Trigger ile gömülü sohbet arayüzü (AI ajanları için).
+  * Bu uç noktalar, n8n'i hafif bir backend/endpoint sağlayıcısı yapar.
+
+--------------------------------------------------------------------------------
+8. API / WEBHOOK İPUÇLARI
+--------------------------------------------------------------------------------
+  * API key'leri güvenli sakla; en az ayrıcalık ver.
+  * Webhook path'lerini tahmin edilmesi zor yap + auth ekle.
+  * CI/CD: Public API ile iş akışı deploy/yedek otomasyonu kurulabilir.
+  * Async işler için Respond to Webhook + Wait/resumeUrl desenini kullan.
+================================================================================

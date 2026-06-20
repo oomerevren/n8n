@@ -1,0 +1,127 @@
+================================================================================
+08 — VERİ YAPISI VE VERİ AKIŞI
+================================================================================
+n8n'de iş akışı kurmanın temeli, verinin node'lar arasında nasıl yapılandığını
+ve aktığını anlamaktır.
+
+--------------------------------------------------------------------------------
+1. TEMEL VERİ YAPISI: ARRAY OF OBJECTS
+--------------------------------------------------------------------------------
+n8n'de node'lar arasında geçen TÜM veri bir "nesne dizisi"dir
+(array of objects). Dizideki her eleman bir ITEM'dir.
+
+Örnek:
+[
+  { "name-input-value": "test1" },
+  { "name-input-value": "test2" }
+]
+
+Bu örnekte 2 item vardır. Çoğu node her item üzerinde tek tek çalışır
+(iterate eder). Örn. Trello "Create Card" node'u her item için bir kart
+oluşturur.
+
+--------------------------------------------------------------------------------
+2. JSON VE BINARY VERİ
+--------------------------------------------------------------------------------
+Her item iki tür veri taşıyabilir:
+
+A) JSON (yapısal veri)
+   Item'ın "json" anahtarı altında. Expression'larda $json ile erişilir.
+
+B) BINARY (ikili veri: dosyalar, görseller)
+   Item'ın "binary" anahtarı altında. Yapısı:
+   {
+     "json": { ... },
+     "binary": {
+       "apple-picture": {
+         "data": "....",            // Base64 kodlu ikili veri (zorunlu)
+         "mimeType": "image/png",   // önerilir
+         "fileExtension": "png",    // önerilir
+         "fileName": "example.png"  // önerilir
+       }
+     }
+   }
+
+Binary veri büyük olduğunda bellek/disk yönetimi önemlidir
+(bkz. dosya 19: binary data scaling).
+
+--------------------------------------------------------------------------------
+3. VERİ NODE İÇİNDE NASIL AKAR?
+--------------------------------------------------------------------------------
+  * Bir node'un OUTPUT'u, bağlı sonraki node'un INPUT'u olur.
+  * Node, gelen item dizisini alır, işler ve yeni bir item dizisi üretir.
+  * Bazı node'lar item sayısını korur (1:1), bazıları artırır/azaltır
+    (örn. Split Out artırır, Aggregate azaltır).
+
+--------------------------------------------------------------------------------
+4. ITEM BAZINDA ÇALIŞMA (Iteration)
+--------------------------------------------------------------------------------
+Çoğu node, gelen her item için ayrı çalışır. Bir alana expression
+koyduğunuzda, n8n her item'da o item'ın değerini kullanır.
+
+Örnek: Set node'unda Name = {{ $json["name-input-value"] }} ise,
+girişte iki item varsa iki ayrı sonuç üretilir (test1, test2).
+
+--------------------------------------------------------------------------------
+5. VERİ EŞLEME (DATA MAPPING) — Drag & Drop
+--------------------------------------------------------------------------------
+NDV'de soldaki INPUT panelinden bir alanı sürükleyip bir parametre alanına
+bırakınca n8n otomatik expression oluşturur.
+
+Örnek veri:
+[ { "fruit": "apples", "color": "green" } ]
+"fruit" alanını sürükleyince → {{ $json.fruit }} expression'ı oluşur.
+Node item'lar üzerinde döngü yaparken bu alan her item'ın değerini alır.
+
+--------------------------------------------------------------------------------
+6. İÇ İÇE (NESTED) VERİ
+--------------------------------------------------------------------------------
+Veri iç içe nesneler içerebilir:
+[
+  {
+    "name": "First item",
+    "nested": {
+      "example-number-field": 1,
+      "example-string-field": "apples"
+    }
+  }
+]
+Erişim: {{ $json.nested["example-string-field"] }}
+n8n bunu tablo görünümünde sütunlara açar.
+
+--------------------------------------------------------------------------------
+7. VERİYİ GÖRÜNTÜLEME (Schema / Table / JSON)
+--------------------------------------------------------------------------------
+NDV'de çıktı üç biçimde görülebilir:
+  * Table: Satır/sütun (her item bir satır).
+  * JSON: Ham JSON yapısı.
+  * Schema: Alan adları ve tipleri (mapping için en pratik görünüm).
+
+--------------------------------------------------------------------------------
+8. VERİYİ DÖNÜŞTÜRME YOLLARI (Hangisi ne zaman?)
+--------------------------------------------------------------------------------
+  A) EXPRESSIONS: Tek bir parametre değerini var olan veriyle ayarla.
+     Örn: {{$json.city}}, tarih formatlama, basit matematik.
+     Avantaj: Hesaplanan değerin anında önizlemesi. Mümkünse tercih edin.
+  B) CODE NODE: Karmaşık dönüşümler, dizi/nesne yeniden yapılandırma,
+     döngü, harici kütüphane (self-host). JS veya Python.
+  C) AI TRANSFORM NODE (yalnızca Cloud): Doğal dil promptundan dönüşüm
+     kodu üretir; kod salt-okunur, Code node'a kopyalanabilir.
+  D) VERİ DÖNÜŞTÜRME NODE'LARI (görsel/no-code):
+     - Aggregate: item'ları grupla.
+     - Limit: max sayıyı aş(ma).
+     - Remove Duplicates: yinelenenleri sil.
+     - Sort: sırala / rastgele seç.
+     - Split Out: liste içeren item'ı çok item'a böl.
+     - Summarize: pivot benzeri toplama.
+
+--------------------------------------------------------------------------------
+9. VERİ AKIŞINDA SIK YAPILAN HATALAR
+--------------------------------------------------------------------------------
+  * Item sayısını unutmak: Bir alan yanlışlıkla tüm item'lara
+    uygulanmaz; her item kendi değerini alır.
+  * $json ile $('NodeName') karıştırmak: $json mevcut item; başka node'a
+    erişim için $('NodeAdı').item.json kullanın (bkz. dosya 10).
+  * Binary veriyi JSON gibi işlemek: Binary için ayrı alan/işlem gerekir.
+  * Boş çıktı: "Always Output Data" ayarı veya null kontrolü gerekebilir.
+================================================================================

@@ -1,0 +1,128 @@
+================================================================================
+19 — SCALING (ÖLÇEKLEME): QUEUE MODE, WORKER, REDIS
+================================================================================
+Daha fazla eşzamanlılık (concurrency) ve dayanıklılık gerektiğinde n8n queue
+mode ile yatay ölçeklenir. Queue mode Community Edition'da MEVCUTTUR;
+multi-main mode Enterprise'dır.
+
+--------------------------------------------------------------------------------
+1. YÜRÜTME MODLARI
+--------------------------------------------------------------------------------
+  * REGULAR (varsayılan): Tek ana süreç, yürütmeleri kendisi çalıştırır.
+    Küçük/orta kurulumlar için yeterli.
+  * QUEUE: Ana süreç (main) yürütmeleri bir kuyruğa (Redis/Bull) atar;
+    ayrı WORKER süreçleri çalıştırır. Yatay ölçekleme için.
+
+--------------------------------------------------------------------------------
+2. QUEUE MODE MİMARİSİ
+--------------------------------------------------------------------------------
+        ┌──────────┐        ┌──────────┐
+  ─────►│  main    │──push─►│  Redis   │
+        │ (editor) │        │  (Bull)  │
+        └──────────┘        └────┬─────┘
+                                 │ pop
+                    ┌────────────┼────────────┐
+               ┌────▼───┐   ┌────▼───┐   ┌────▼───┐
+               │worker 1│   │worker 2│   │worker N│
+               └────┬───┘   └────┬───┘   └────┬───┘
+                    └──── ortak Postgres ─────┘
+
+  * main: Editör/UI, trigger ve webhook'ları alır, işi kuyruğa koyar.
+  * worker'lar: Kuyruktan işi alıp çalıştırır. Aynı DB + aynı credential'ları
+    paylaşır.
+  * Redis: Kuyruk (Bull) deposu.
+  * Postgres: Ortak veritabanı.
+
+--------------------------------------------------------------------------------
+3. QUEUE MODE ENV DEĞİŞKENLERİ
+--------------------------------------------------------------------------------
+EXECUTIONS_MODE=queue
+QUEUE_BULL_REDIS_HOST=redis
+QUEUE_BULL_REDIS_PORT=6379
+QUEUE_BULL_REDIS_PASSWORD=...
+QUEUE_HEALTH_CHECK_ACTIVE=true
+OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true
+N8N_DISABLE_PRODUCTION_MAIN_PROCESS=true   # main yürütme yapmasın
+
+# Worker eşzamanlılığı
+N8N_WORKER_CONCURRENCY=5
+
+# Redis TLS / cluster için:
+# QUEUE_BULL_REDIS_TLS, QUEUE_BULL_REDIS_CLUSTER_NODES
+
+--------------------------------------------------------------------------------
+4. WORKER ÇALIŞTIRMA
+--------------------------------------------------------------------------------
+Docker Compose'da worker servisi:
+  worker:
+    image: docker.n8n.io/n8nio/n8n:latest
+    command: worker          # (veya: n8n worker)
+    env_file: .env
+    restart: unless-stopped
+    depends_on: [redis, postgres]
+
+Worker'ları ölçekle:
+  docker compose up -d --scale worker=4
+
+* Editör (main) servisini tek replika tutun.
+* Worker sayısını yükü göre artırın; her worker N8N_WORKER_CONCURRENCY
+  kadar paralel iş çalıştırır.
+
+--------------------------------------------------------------------------------
+5. WEBHOOK PROCESSING (Webhook İşleyiciler)
+--------------------------------------------------------------------------------
+  * Büyük ölçekte gelen webhook'ları ayrı "webhook" süreçlerine ayırabilir
+    (main'i hafifletme).
+  * Webhook süreçleri de kuyruğa iş atar; worker'lar çalıştırır.
+
+--------------------------------------------------------------------------------
+6. MULTI-MAIN MODE (Enterprise)
+--------------------------------------------------------------------------------
+  * Birden fazla "main" örneği (yüksek erişilebilirlik, load balancing).
+  * Yalnızca Enterprise'da. (Queue mode CE'de var; multi-main değil.)
+  * 2026: queue mode'da iş durdururken race condition düzeltmeleri.
+
+--------------------------------------------------------------------------------
+7. EXECUTION DATA (YÜRÜTME VERİSİ) YÖNETİMİ
+--------------------------------------------------------------------------------
+  * EXECUTIONS_DATA_PRUNE=true ile eski yürütmeleri otomatik temizle.
+  * EXECUTIONS_DATA_MAX_AGE (saat) ile saklama süresi.
+  * EXECUTIONS_DATA_SAVE_ON_SUCCESS / ON_ERROR ile ne saklanacağını seç.
+  * Yürütme verisi DB'yi şişirir → retention'ı ERKEN ayarla.
+  * 2026: yürütme silme throughput optimizasyonu.
+
+--------------------------------------------------------------------------------
+8. BINARY DATA — QUEUE MODE
+--------------------------------------------------------------------------------
+  * Queue mode'da filesystem binary modu DESTEKLENMEZ; varsayılan modu koru.
+  * Büyük ölçekte external storage (S3) ile binary data ölçekle (Enterprise).
+
+--------------------------------------------------------------------------------
+9. TASK RUNNERS (Kod Yürütme İzolasyonu)
+--------------------------------------------------------------------------------
+N8N_RUNNERS_ENABLED=true
+N8N_RUNNERS_MODE=external
+N8N_RUNNERS_MAX_CONCURRENCY=5
+N8N_RUNNERS_AUTH_TOKEN=...
+  * Code node'ları ayrı, izole "runner" süreçlerinde çalıştırır (güvenlik
+    ve kararlılık). External mod ile ayrı container/host.
+
+--------------------------------------------------------------------------------
+10. ÖLÇEKLEME KARAR REHBERİ
+--------------------------------------------------------------------------------
+  * Test/küçük: SQLite + regular mode.
+  * Production temel: Postgres + regular mode.
+  * Yüksek hacim / paralel: Postgres + Redis + queue mode + N worker.
+  * Yüksek erişilebilirlik: + multi-main (Enterprise) + load balancer.
+  * AI ağırlıklı: + Qdrant/vector store + (gerekirse) GPU'lu Ollama.
+
+--------------------------------------------------------------------------------
+11. ÖLÇEKLEME İPUÇLARI
+--------------------------------------------------------------------------------
+  * Worker'ları yatay ölçekle; main'i tek tut.
+  * Redis'i TLS/cluster için doğru env'lerle yapılandır.
+  * main ve worker'ların AYNI DB ve AYNI N8N_ENCRYPTION_KEY kullandığından
+    emin ol (credential'lar paylaşılır).
+  * Retention/pruning ile DB'yi kontrol altında tut.
+  * Prometheus + OTEL ile darboğazları izle.
+================================================================================

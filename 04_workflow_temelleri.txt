@@ -1,0 +1,110 @@
+================================================================================
+04 — WORKFLOW (İŞ AKIŞI) TEMELLERİ
+================================================================================
+
+--------------------------------------------------------------------------------
+1. WORKFLOW NEDİR?
+--------------------------------------------------------------------------------
+Bir workflow, bir süreci otomatikleştirmek için birbirine bağlanmış
+node'lar koleksiyonudur. Her workflow:
+  * En az bir TRIGGER (tetikleyici) ile başlar.
+  * Ardından bir veya birden çok işlem/eylem node'u içerir.
+  * Node'lar arası CONNECTION (bağlantı) ile veri akar.
+
+--------------------------------------------------------------------------------
+2. WORKFLOW BİLEŞENLERİ
+--------------------------------------------------------------------------------
+  * NODES: İşlem yapan yapı taşları.
+  * CONNECTIONS: Veriyi taşıyan bağlantılar.
+  * TRIGGER: Akışı başlatan ilk node.
+  * STICKY NOTES: Açıklama/dokümantasyon notları.
+  * SETTINGS: İş akışı düzeyinde ayarlar (timeout, error workflow vb.).
+  * TAGS: İş akışlarını etiketleyip filtrelemek için.
+  * FOLDERS: (Kayıtlı CE / Enterprise) klasörlerle organizasyon.
+
+--------------------------------------------------------------------------------
+3. WORKFLOW OLUŞTURMA ADIMLARI
+--------------------------------------------------------------------------------
+  1. Workflows > "Create Workflow" / "+ New".
+  2. İlk node olarak bir TRIGGER ekle (Schedule, Webhook, Manual, vb.).
+  3. İşlem node'larını ekle ve bağla.
+  4. Her node'un parametrelerini ayarla; gerektiğinde expression kullan.
+  5. Credentials gerektiren node'lara kimlik bilgisi bağla.
+  6. "Test workflow" ile çalıştır, çıktıları incele.
+  7. İsim ver, kaydet (autosave var ama isimlendir).
+  8. Gerekirse "Active" yap (canlı tetiklenmesi için).
+
+--------------------------------------------------------------------------------
+4. WORKFLOW AYARLARI (Settings)
+--------------------------------------------------------------------------------
+Options menüsü (üç nokta) > Settings altında:
+  * Error Workflow: Bu akış hata verince çalışacak hata akışı.
+  * Timezone: İş akışına özel saat dilimi.
+  * Save execution progress: Her node sonrası ilerlemeyi kaydet.
+  * Save successful executions: Başarılı çalıştırmaları sakla/saklama.
+  * Save failed executions: Hatalı çalıştırmaları sakla/saklama.
+  * Save manual executions: Manuel testleri sakla/saklama.
+  * Timeout: İş akışı için maksimum süre.
+  * Caller policy: Bu workflow'u hangi workflow'lar çağırabilir
+    (Execute Sub-workflow için).
+
+--------------------------------------------------------------------------------
+5. WORKFLOW ŞABLONLARI (TEMPLATES)
+--------------------------------------------------------------------------------
+  * n8n binlerce hazır şablon sunar (n8n.io/workflows).
+  * Editör içinden "Templates" ile aranabilir ve içe aktarılabilir.
+  * "Import from URL" veya "Import from JSON/File" ile şablon yükleme.
+  * Şablonlar hızlı başlangıç ve öğrenme için idealdir.
+
+İMPORT/EXPORT:
+  * Bir iş akışı JSON olarak dışa aktarılabilir (paylaşım, yedek, git).
+  * "Import from JSON" ile başka bir iş akışı içe aktarılır.
+  * Node'ları kopyalayıp (Ctrl+C) başka iş akışına yapıştırabilirsiniz.
+
+--------------------------------------------------------------------------------
+6. EXECUTIONS (YÜRÜTMELER) LİSTESİ
+--------------------------------------------------------------------------------
+  * Tek workflow yürütmeleri: O iş akışının geçmiş çalıştırmaları.
+  * Tüm yürütmeler (All executions): Erişiminiz olan tüm akışların
+    çalıştırmaları (filtreleme, durum, tarih, workflow'a göre).
+  * Her yürütmede: durum (success/error/running/waiting), süre, mod,
+    node bazında veri.
+  * DEBUG: Önceki bir yürütmenin verisini mevcut iş akışına yükleyip
+    (load data) hata ayıklayabilirsiniz (kayıtlı CE/Enterprise özelliği).
+  * Retry: Hatalı bir yürütmeyi yeniden deneyebilirsiniz.
+
+--------------------------------------------------------------------------------
+7. WORKFLOW PAYLAŞIMI (SHARING)
+--------------------------------------------------------------------------------
+  * Enterprise / bazı Cloud planlarında: iş akışlarını kullanıcılar veya
+    projeler arasında paylaşma.
+  * Community Edition'da yalnızca oluşturan ve instance sahibi erişir.
+  * Paylaşımda credential'lar gerçek sırlar ifşa edilmeden paylaşılabilir.
+
+--------------------------------------------------------------------------------
+8. ALT İŞ AKIŞLARI (SUB-WORKFLOWS)
+--------------------------------------------------------------------------------
+  * Bir iş akışı başka bir iş akışını "Execute Sub-workflow" node'u ile
+    çağırabilir. Tekrar kullanılabilir mantık parçaları (modülerleştirme).
+  * Üretim desenlerinde ortak işlemler (örn. normalize, bildirim) alt
+    iş akışına çıkarılıp organizasyon genelinde kullanılır.
+  * AI Agent'larda alt iş akışları "tool" olarak da kullanılabilir.
+
+--------------------------------------------------------------------------------
+9. AKTİF / PASİF (ACTIVE) DURUMU
+--------------------------------------------------------------------------------
+  * Active=ON: Trigger'lar canlı dinler, webhook URL'leri çalışır,
+    schedule tetiklenir. Production çalıştırması bu durumda olur.
+  * Active=OFF: Sadece editörde manuel test edilebilir.
+  * Webhook'lar için: Test URL (editörde test) ve Production URL (aktif)
+    ayrı çalışır.
+
+--------------------------------------------------------------------------------
+10. KLASÖR VE ORGANİZASYON (2026)
+--------------------------------------------------------------------------------
+  * Folders: İş akışlarını hiyerarşik klasör ağacında düzenleme.
+  * Folder-based filtering (Enterprise, Environments gerekli): klasör
+    bazında iş akışı filtreleme; metin araması klasör adlarını da eşler.
+  * Tags: Çapraz kesişen etiketleme.
+  * Projects (Enterprise): Ekip/proje bazlı izolasyon ve erişim kontrolü.
+================================================================================

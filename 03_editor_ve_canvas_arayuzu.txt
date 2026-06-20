@@ -1,0 +1,110 @@
+================================================================================
+03 — EDİTÖR VE CANVAS ARAYÜZÜ
+================================================================================
+
+--------------------------------------------------------------------------------
+1. EDİTÖR GENEL YAPISI
+--------------------------------------------------------------------------------
+n8n editörü üç ana bölgeden oluşur:
+  * SOL SIDEBAR: Gezinme (Workflows, Credentials, Executions, Templates,
+    Variables, Insights, Settings, Admin). 2.0'da yeniden düzenlendi.
+  * CANVAS (orta): İş akışını görsel olarak inşa ettiğiniz alan.
+  * NDV (Node Detail View): Bir node'a çift tıklayınca açılan detay paneli.
+
+--------------------------------------------------------------------------------
+2. CANVAS (KANVAS)
+--------------------------------------------------------------------------------
+n8n 2.0 ile kanvas "flat builder"dan uzamsal (spatial) bir kanvasa dönüştü:
+  * Node ekleme: Boş alana tıkla veya "+" tuşuna bas → node arama paneli.
+  * Bağlantı kurma: Bir node'un çıkış noktasından (sağ) diğerinin giriş
+    noktasına (sol) sürükle.
+  * Node taşıma: Sürükle-bırak.
+  * Çoklu seçim: Shift + tıkla veya seçim dikdörtgeni çiz.
+  * Gruplama: Node kümeleri gruplanabilir (sticky note / group).
+  * Zoom: Ctrl/Cmd + scroll veya alt sağdaki zoom kontrolleri.
+  * Sticky Notes: Kanvasa açıklama/notlar ekleme (sağ tık veya kısayol).
+  * Canvas-only mode (2.15): Sadece kanvas görünümü (dağınıklık azaltma).
+
+AUTOSAVE: 2.0 sonrası iş akışları otomatik kaydedilir (Ocak 2026'dan).
+
+--------------------------------------------------------------------------------
+3. NODE DETAIL VIEW (NDV)
+--------------------------------------------------------------------------------
+Bir node'a çift tıkladığınızda açılır. Üç sütun:
+  * SOL (INPUT): Önceki node'dan gelen veri (table/JSON/schema görünümü).
+  * ORTA (Parameters): Node ayarları, operasyon seçimi, alanlar.
+  * SAĞ (OUTPUT): Node çalıştırıldıktan sonra ürettiği veri.
+
+NDV İÇİNDE:
+  * Drag & drop: Soldaki INPUT alanından bir alanı sürükleyip parametre
+    alanına bırakınca otomatik expression oluşur ({{ $json.fruit }}).
+  * Fixed / Expression geçişi: Her alanın yanındaki dişli/ikon ile sabit
+    değer veya expression modu seçilir.
+  * Pin data: Bir node'un çıktısını "pinleyerek" sonraki çalıştırmalarda
+    sabit tutabilirsiniz (test/debug için çok kullanışlı).
+  * Execute step / Execute node: Tek bir node'u çalıştırma.
+  * Schema / Table / JSON görünümleri: Veriyi farklı biçimlerde inceleme.
+
+--------------------------------------------------------------------------------
+4. ÇALIŞTIRMA (EXECUTE) KONTROLLERİ
+--------------------------------------------------------------------------------
+  * "Test workflow" / "Execute workflow": Tüm akışı manuel çalıştırır.
+  * "Execute step": Seçili node'a kadar olan kısmı çalıştırır.
+  * Partial execution: n8n yalnızca gereken kısmı yeniden çalıştırır
+    (pinlenmiş ve önceden çalışmış node'ları tekrar etmez).
+  * Activate (sağ üst toggle): İş akışını "active" yapar; trigger'lar
+    canlı dinlemeye başlar (webhook, schedule vb.).
+
+--------------------------------------------------------------------------------
+5. ÇALIŞTIRMA MODLARI
+--------------------------------------------------------------------------------
+  * MANUAL: Editörde elle test ederken (mode: "manual").
+  * TRIGGER: Bir tetikleyici tarafından otomatik (mode: "trigger").
+  * PRODUCTION: Aktif iş akışı gerçek olaylarla çalışırken.
+
+--------------------------------------------------------------------------------
+6. SIK KULLANILAN KLAVYE KISAYOLLARI
+--------------------------------------------------------------------------------
+  Tab            : Node ekleme paneli aç
+  Ctrl/Cmd + A   : Tüm node'ları seç
+  Ctrl/Cmd + C/V : Kopyala / yapıştır (node'lar arası, hatta tarayıcı
+                   panosuyla JSON olarak)
+  Ctrl/Cmd + Z   : Geri al
+  Ctrl/Cmd + Shift + Z : Yinele
+  Ctrl/Cmd + S   : Kaydet (autosave olsa da manuel kayıt)
+  Del / Backspace: Seçili node(lar)ı sil
+  Ctrl/Cmd + Enter : Workflow'u çalıştır
+  D              : Seçili node'u devre dışı bırak (disable/enable)
+  P              : Seçili node'u pin/unpin
+  F2             : Node'u yeniden adlandır
+  + / -          : Zoom in / out
+  0 veya 1       : Görünümü sığdır / %100
+  S              : Sticky note ekle
+
+Not: Kısayollar sürümlere ve işletim sistemine göre değişebilir;
+güncel liste için editör içi yardım menüsüne bakın.
+
+--------------------------------------------------------------------------------
+7. NODE ARAMA VE EKLEME
+--------------------------------------------------------------------------------
+  * "+" veya Tab → arama kutusu açılır.
+  * Servis adıyla ara (örn. "Slack", "Google Sheets") → node + Action seç.
+  * Action seçince node, o işlem önceden seçili halde eklenir.
+  * "HTTP Request" ile native node'u olmayan herhangi bir API'ye bağlan.
+  * AI bölümü: AI Agent, Chains, Model, Memory, Vector Store, Tools.
+
+--------------------------------------------------------------------------------
+8. WORKFLOW VERSİYON / GEÇMİŞ
+--------------------------------------------------------------------------------
+  * Version history: İş akışının önceki sürümlerini görüp geri yükleme
+    (2.15'te inline version cards ile yenilendi).
+  * Workflow diff: İki sürüm arasındaki farkları görsel inceleme.
+  * Enterprise'da Git ile source control (bkz. dosya 23).
+
+--------------------------------------------------------------------------------
+9. INSIGHTS / GÖZLEMLENEBİLİRLİK
+--------------------------------------------------------------------------------
+  * Insights paneli: Yürütme istatistikleri, başarı/başarısızlık oranları.
+  * Executions listesi: Tüm geçmiş çalıştırmalar, hata ayıklama için.
+  * 2026: workflow-level OTEL (OpenTelemetry) gözlemlenebilirlik geldi.
+================================================================================

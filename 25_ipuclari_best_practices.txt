@@ -1,0 +1,117 @@
+================================================================================
+25 — İPUÇLARI, EN İYİ UYGULAMALAR VE SIK HATALAR
+================================================================================
+
+--------------------------------------------------------------------------------
+1. İŞ AKIŞI TASARIM PRENSİPLERİ
+--------------------------------------------------------------------------------
+  * Node'lara açıklayıcı isim verin ("HTTP Request3" değil, "Fetch Leads").
+    Expression referansları ($('NodeAdı')) bu isimlere bağlıdır.
+  * Sticky Note ile akışı belgeleyin (her bölümün ne yaptığı).
+  * Karmaşık akışları alt iş akışlarına (sub-workflow) bölün → bakım kolay.
+  * Tekrarlanan mantığı tek bir alt iş akışında toplayın (DRY).
+  * Önce expression deneyin; yetmezse Code node'a geçin.
+  * Veri biçimlendirme için Set/Edit Fields node'unu cömertçe kullanın.
+
+--------------------------------------------------------------------------------
+2. VERİ İLE ÇALIŞMA İPUÇLARI
+--------------------------------------------------------------------------------
+  * Tüm veri "array of objects"tir; node'lar item bazında iterate eder.
+  * INPUT panelinden drag & drop ile expression oluşturun (hata azalır).
+  * Schema görünümü mapping için en pratiktir.
+  * null/undefined'a karşı optional chaining (?.) ve nullish (??) kullanın.
+  * $json mevcut node'un girdisidir; akışta değişir — B node'unda çalışmayan
+    ifade için B'nin gerçek girdisini kontrol edin.
+  * Başka node'a erişim: $('NodeAdı').item.json.alan (o node önce çalışmalı).
+
+--------------------------------------------------------------------------------
+3. HATA YÖNETİMİ (Production'da Olmazsa Olmaz)
+--------------------------------------------------------------------------------
+  * Her kritik iş akışına bir Error Workflow atayın (Error Trigger ile).
+  * Geçici hatalar için Retry On Fail + exponential backoff.
+  * Beklenen hataları "Continue (error output)" ile ayrı dalda işleyin.
+  * Hata bildirimini Slack/Email/PagerDuty'ye yönlendirin.
+  * Save failed executions = all (debug için hata verisini saklayın).
+
+--------------------------------------------------------------------------------
+4. PERFORMANS VE ÖLÇEKLEME
+--------------------------------------------------------------------------------
+  * Büyük listeleri Loop Over Items (Split In Batches) ile parçalayın.
+  * Rate-limit'e takılmamak için Wait node ile gecikme ekleyin.
+  * Yüksek hacimde queue mode + worker (Redis) kullanın.
+  * Execution data pruning'i erken yapılandırın (DB şişmesi).
+  * Binary veriyi DB dışında tutun; gereksiz veri saklamayın.
+  * Paralel dalları Merge ile toplayın (gereksiz seri işlem yapmayın).
+
+--------------------------------------------------------------------------------
+5. GÜVENLİK
+--------------------------------------------------------------------------------
+  * Sırları HARDCODE etmeyin; credential / external secrets kullanın.
+  * N8N_ENCRYPTION_KEY'i güvenli saklayın ve yedekleyin.
+  * $env node erişimini kapatın (N8N_BLOCK_ENV_ACCESS_IN_NODE=true).
+  * Webhook'lara auth + HMAC imza doğrulama ekleyin.
+  * En az ayrıcalık: RBAC/projeler ile erişimi sınırlayın.
+  * HTTPS/TLS + secure cookie zorunlu.
+
+--------------------------------------------------------------------------------
+6. AI / AJAN İPUÇLARI
+--------------------------------------------------------------------------------
+  * Max Iterations ile ReAct döngüsünü sınırlayın (sonsuz döngü önleme).
+  * Tool'lara net isim ve açıklama yazın (model doğru tool'u seçsin).
+  * RAG'de chunk 512–1024 token, overlap 64–128; sorgu ve indeks aynı
+    embedding modeliyle.
+  * Çıktıyı IF node ile doğrulayın (örn. alıntı var mı?).
+  * Latency/token/kaynak loglayın; drift'i izleyin (OTEL).
+  * Ağır akıl yürütme için güçlü model; ucuz embedding için yerel/küçük model.
+
+--------------------------------------------------------------------------------
+7. SIK YAPILAN HATALAR (ve çözümleri)
+--------------------------------------------------------------------------------
+  * Volume persist edilmemiş → veri kaybı. (/home/node/.n8n'i kalıcı yap.)
+  * WEBHOOK_URL yanlış → webhook linkleri çalışmaz. (proxy + env düzelt.)
+  * Encryption key yedeklenmemiş → credential geri yüklenemez.
+  * Node adı değişince expression'lar kırılır → yeniden adlandırmadan önce
+    referansları kontrol et.
+  * Item formatı hatası (Code node) → { json: {...} } döndürmeyi unutma.
+  * MySQL/MariaDB kullanımı → deprecated; Postgres'e geç.
+  * Filesystem binary modu + queue mode → desteklenmez; varsayılanı koru.
+  * Aşırı log/yürütme verisi → disk dolar; pruning + log rotate.
+  * Reverse proxy başlıkları eksik → N8N_PROXY_HOPS ve X-Forwarded-* ayarla.
+
+--------------------------------------------------------------------------------
+8. ÖĞRENME VE KAYNAKLAR
+--------------------------------------------------------------------------------
+  * Resmi docs: https://docs.n8n.io
+  * Try it out (quickstart): docs.n8n.io/try-it-out/
+  * Şablonlar: n8n.io/workflows (binlerce hazır iş akışı).
+  * Topluluk forumu: community.n8n.io (cheat sheet'ler, örnekler).
+  * Release notes: github.com/n8n-io/n8n/releases
+  * Expression/builtin referans: docs.n8n.io/code/builtin/overview/
+  * Kapa AI / "Chat with the docs" widget'ı (docs sitesinde) ile soru sorma.
+
+--------------------------------------------------------------------------------
+9. PRODUCTION'A ÇIKIŞ KONTROL LİSTESİ
+--------------------------------------------------------------------------------
+  [ ] PostgreSQL kullanılıyor (SQLite değil).
+  [ ] HTTPS/TLS + secure cookie aktif.
+  [ ] N8N_ENCRYPTION_KEY sabit, güçlü, yedekli.
+  [ ] WEBHOOK_URL ve proxy ayarları doğru.
+  [ ] Error workflow atanmış, retry/backoff yapılandırılmış.
+  [ ] Execution data pruning açık.
+  [ ] Düzenli otomatik yedek (DB + key + workflow export).
+  [ ] Gerekirse queue mode + worker (ölçek).
+  [ ] İzleme: Prometheus/OTEL + Executions/Insights.
+  [ ] RBAC/projeler ile erişim sınırlı (Enterprise).
+  [ ] Sürüm güncel; upgrade raporu kontrol edildi.
+
+--------------------------------------------------------------------------------
+10. HIZLI BAŞLANGIÇ ÖZETİ
+--------------------------------------------------------------------------------
+  1. n8n'i kur (Docker önerilir) → editörü aç.
+  2. Trigger ekle (Manual/Schedule/Webhook/Chat).
+  3. Node ekle, bağla, parametreleri ayarla (drag & drop expression).
+  4. Credential bağla (gerekirse).
+  5. Test workflow ile çalıştır, çıktıyı incele (NDV).
+  6. Hata yönetimi + ayarları yapılandır, kaydet, Active yap.
+  7. Production'da izle, yedekle, ölçekle.
+================================================================================

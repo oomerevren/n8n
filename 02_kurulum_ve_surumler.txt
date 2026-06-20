@@ -1,0 +1,132 @@
+================================================================================
+02 — KURULUM VE SÜRÜM SEÇİMİ
+================================================================================
+
+--------------------------------------------------------------------------------
+1. HANGİ n8n? (Cloud vs Self-hosted)
+--------------------------------------------------------------------------------
+n8n iki ana dağıtım seçeneği sunar:
+
+A) n8n CLOUD
+   * Tamamen yönetilen, kurulum gerektirmeyen barındırılan çözüm.
+   * Altyapı/bakım n8n tarafından yönetilir.
+   * Ücretsiz deneme + kademeli ücretli planlar.
+   * Hızlı başlamak ve teknik bilgisi olmayanlar için ideal.
+   * 2026: Çoğu servis için "Connect" butonu ile yönetilen OAuth
+     (Slack, HubSpot, GitHub, Google Calendar, PagerDuty, Apify vb.).
+   * Enterprise özellikler ücretli planlarda.
+
+B) SELF-HOSTED (Kendi altyapında)
+   * npm, Docker veya sunucu kurulumlarıyla kendi makinende.
+   * Tam kontrol, özelleştirme, gizlilik (veriler altyapından çıkmaz).
+   * Community Edition ÜCRETSİZ ve özelliklerin çoğunu içerir.
+   * On-premise sistemlere (firewall arkası) doğrudan erişebilir.
+   * GDPR/HIPAA/SOC2 gibi uyumluluk gereksinimleri için uygun.
+   * Üretim için önerilir; kurulum/bakım sizin sorumluluğunuzda.
+
+--------------------------------------------------------------------------------
+2. SÜRÜM/EDİSYON ÖZELLİK FARKLARI
+--------------------------------------------------------------------------------
+
+COMMUNITY EDITION (ücretsiz, self-hosted) — İÇERMEYENLER:
+  * Custom variables (özel değişkenler) — Enterprise/bazı Cloud planları
+  * Environments (ortamlar) — Enterprise/bazı Cloud
+  * External secrets (harici sırlar) — Enterprise/bazı Cloud
+  * External storage for binary data — Enterprise
+  * Log streaming (standart loglama VAR) — Enterprise
+  * Multi-main mode (queue mode VAR) — Enterprise
+  * Projects (projeler) — Enterprise/bazı Cloud
+  * SSO (SAML, LDAP) — Enterprise
+  * Workflow/credential sharing — Enterprise/bazı Cloud
+  * Git ile versiyon kontrolü — Enterprise/bazı Cloud
+  Not: Community'de yalnızca instance sahibi ve ilgili öğeyi oluşturan
+  kullanıcı erişebilir.
+
+REGISTERED COMMUNITY EDITION (e-posta ile ücretsiz kayıt) — EKSTRA:
+  * Folders (klasörlerle iş akışı organizasyonu)
+  * Debug in editor (çalıştırma verisini kopyalama/pin'leme)
+  * Custom execution data (yürütme metadata'sını kaydet/ara/etiketle)
+  Kayıt: Settings > Usage and plan > Unlock
+
+ENTERPRISE (Cloud ücretli veya Self-hosted Enterprise):
+  Yukarıdaki tüm eksik özellikleri içerir + audit logging, dinamik
+  credential rotation, custom roles (RBAC) vb.
+
+--------------------------------------------------------------------------------
+3. KURULUM YÖNTEMLERİ
+--------------------------------------------------------------------------------
+
+A) NPX İLE HIZLI DENEME (sadece test için)
+   npx n8n
+   Tarayıcıda http://localhost:5678 açılır.
+
+B) NPM İLE KALICI KURULUM
+   npm install n8n -g
+   n8n start
+   * Node.js gereklidir (LTS sürümü önerilir).
+   * Geliştirme/küçük kurulumlar için uygun.
+
+C) DOCKER İLE KURULUM (önerilen)
+   docker volume create n8n_data
+   docker run -it --rm \
+     --name n8n \
+     -p 5678:5678 \
+     -v n8n_data:/home/node/.n8n \
+     docker.n8n.io/n8nio/n8n
+   * /home/node/.n8n volume'ünü MUTLAKA kalıcı yapın (yoksa veri kaybı).
+   * Production için Docker Compose + PostgreSQL önerilir (bkz. dosya 18).
+
+D) DOCKER COMPOSE (production temel)
+   * n8n + PostgreSQL + (opsiyonel) Redis + ters proxy (Traefik/Caddy/Nginx).
+   * TLS/HTTPS otomasyonu (Let's Encrypt) ile.
+   * Detaylar: dosya 18_hosting_self_hosting.txt
+
+E) KUBERNETES
+   * Production-scale orkestrasyon için.
+   * Tipik topoloji: n8n + Postgres + Redis + (AI için) Qdrant.
+
+F) SUNUCU KURULUM REHBERLERİ
+   * docs.n8n.io/hosting/installation/server-setups/ (DigitalOcean,
+     Hetzner, AWS, GCP, Azure vb. rehberleri).
+
+--------------------------------------------------------------------------------
+4. SİSTEM GEREKSİNİMLERİ (yaklaşık)
+--------------------------------------------------------------------------------
+* Hafif iç otomasyon: 2 vCPU + 4 GB RAM yeterli.
+* Yoğun API / çok paralel akış: 4 vCPU + 8 GB RAM önerilir.
+* Production (200+ aktif workflow, günde binlerce execution):
+  4 CPU + 8 GB RAM + PostgreSQL.
+* Raspberry Pi 4 (4 GB) gibi ARM cihazlarda da çalışır (hafif yük).
+* AI iş yükleri (LLM çağrıları) için daha güçlü sunucu gerekir.
+
+--------------------------------------------------------------------------------
+5. SÜRÜM NOTLARI / GÜNCELLEME (2026)
+--------------------------------------------------------------------------------
+* n8n 2.0 (Ocak 2026): Canvas yenilendi, native AI/LangChain çekirdeğe
+  taşındı, Autosave (Ocak 2026 sonrası), sidebar yeniden düzenlendi,
+  yükseltme öncesi "ne kırılacak" raporu sunan upgrade aracı.
+* 2.10–2.15 (Mart–Haziran 2026): Cloud'da kolay credential kurulumu
+  ("Connect" butonu), custom roles Assignments tab, project-scoped
+  external secrets, workflow:execute ayrı izin kapsamı, 1Password
+  external secrets, canvas-only mode, role mapping kuralları,
+  workflow archive/unarchive API uçları, OTEL gözlemlenebilirlik.
+
+GÜNCELLEME (Docker):
+   docker pull docker.n8n.io/n8nio/n8n
+   docker stop n8n && docker rm n8n
+   (aynı volume ile yeniden çalıştır)
+
+GÜNCELLEME (npm):
+   npm update -g n8n
+
+ÖNEMLİ: Yükseltmeden önce yedek alın (bkz. dosya 24) ve sürüm notlarını
+breaking changes açısından okuyun. n8n'in upgrade raporunu kullanın.
+
+--------------------------------------------------------------------------------
+6. VERİTABANI SEÇİMİ
+--------------------------------------------------------------------------------
+* Varsayılan: SQLite (test/küçük kurulum, tek node).
+* Production: PostgreSQL (kesinlikle önerilir).
+* MySQL/MariaDB: v1.0'dan itibaren DEPRECATED — kullanmayın.
+* DB ortam değişkenleri için bkz. dosya 18.
+================================================================================

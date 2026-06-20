@@ -1,0 +1,96 @@
+================================================================================
+23 — ENTERPRISE ÖZELLİKLER (Projeler, SSO, Environments, Git)
+================================================================================
+Bu özellikler Cloud (ücretli) veya Self-hosted Enterprise lisansı gerektirir;
+Community Edition'da yoktur (bazıları Cloud paid planlarında kısmen).
+
+--------------------------------------------------------------------------------
+1. PROJECTS (PROJELER)
+--------------------------------------------------------------------------------
+  * İş akışlarını ve credential'ları ekip/proje bazında izole eder.
+  * Her projeye kullanıcı ve rol atanır (kim ne yapabilir).
+  * Üretimde takımlar arası ayrım, erişim sınırlama ve organizasyon için.
+
+--------------------------------------------------------------------------------
+2. RBAC & CUSTOM ROLES (Rol Tabanlı Erişim)
+--------------------------------------------------------------------------------
+  * Yerleşik roller: Owner, Admin, Member.
+  * Custom roles: İnce taneli izin kapsamları (scope) ile özel roller.
+  * 2026 yenilikleri:
+      - Assignments tab: Bir role atanmış TÜM kullanıcılar tek ekranda
+        (hangi projede, yönetim linkiyle).
+      - workflow:execute ayrı scope: Düzenleme/yayınlama olmadan sadece
+        çalıştırma izni (hassas akışlar için uyumluluk).
+      - Role mapping rules: SSO grupları → n8n rolleri eşleme kuralları,
+        kural ekleme/silme/sıralama (move endpoint), scope'lar.
+
+--------------------------------------------------------------------------------
+3. SSO (Single Sign-On)
+--------------------------------------------------------------------------------
+  * SAML, LDAP, OIDC ile kurumsal kimlik sağlayıcı entegrasyonu.
+  * Merkezi kullanıcı yönetimi, otomatik kullanıcı sağlama.
+  * Role mapping ile SSO grupları otomatik rollere eşlenir.
+
+--------------------------------------------------------------------------------
+4. ENVIRONMENTS (ORTAMLAR) & SOURCE CONTROL (Git)
+--------------------------------------------------------------------------------
+  * Git tabanlı kaynak kontrolü: iş akışlarını bir Git deposunda
+    versiyonlama (dev/staging/prod ortamları).
+  * Push/Pull ile ortamlar arası iş akışı taşıma.
+  * Folder-based filtering (Environments yapılandırılmışsa): klasör
+    bazında iş akışı seçimi (push/pull kapsamı).
+  * 2026: source control pull sırasında data table sütunu yeniden
+    adlandırma desteği.
+  * CI/CD ile entegre, "configuration as code" yaklaşımı.
+
+--------------------------------------------------------------------------------
+5. VARIABLES (Custom Variables)
+--------------------------------------------------------------------------------
+  * Yeniden kullanılabilir yapılandırma değerleri ($vars ile erişim).
+  * API base URL, feature flag, ortam-spesifik değerler.
+  * Enterprise ve bazı Cloud planlarında.
+
+--------------------------------------------------------------------------------
+6. EXTERNAL SECRETS
+--------------------------------------------------------------------------------
+  * HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, GCP Secret
+    Manager, 1Password Connect (2026).
+  * Sırlar runtime'da çekilir, n8n'de saklanmaz.
+  * Project-scoped external secrets (2026): instance admin, belirli projeye
+    özel vault bağlantısı kurabilir; sır yalnızca o projede görünür.
+
+--------------------------------------------------------------------------------
+7. EXTERNAL STORAGE (Binary Data)
+--------------------------------------------------------------------------------
+  * Binary veriyi S3 gibi harici depolamada tutma (DB/disk şişmesini önler).
+  * Yüksek hacimli dosya iş yükleri için ölçekleme.
+
+--------------------------------------------------------------------------------
+8. LOG STREAMING & AUDIT LOGGING
+--------------------------------------------------------------------------------
+  * Log streaming: Logları harici SIEM/gözlem sistemine akıt.
+  * Audit logging: Erişim/işlem denetim kayıtları (uyumluluk).
+  * GDPR-mode logging: PII maskeleme (2026).
+
+--------------------------------------------------------------------------------
+9. MULTI-MAIN MODE (Yüksek Erişilebilirlik)
+--------------------------------------------------------------------------------
+  * Birden fazla "main" örneği + load balancer.
+  * Queue mode CE'de var; multi-main yalnızca Enterprise.
+
+--------------------------------------------------------------------------------
+10. WORKFLOW & CREDENTIAL SHARING
+--------------------------------------------------------------------------------
+  * İş akışlarını/credential'ları kullanıcılar ve projeler arasında
+    paylaşma (gerçek sırlar ifşa edilmeden).
+  * Community'de yalnızca oluşturan + instance sahibi erişir.
+
+--------------------------------------------------------------------------------
+11. ENTERPRISE'A NE ZAMAN GEÇİLİR?
+--------------------------------------------------------------------------------
+  * SSO/merkezi kimlik gerekiyorsa.
+  * Çok takımlı izolasyon (projeler) ve ince RBAC gerekiyorsa.
+  * Git ile ortam/versiyon yönetimi (CI/CD) gerekiyorsa.
+  * Denetim/uyumluluk (audit log, GDPR) gerekiyorsa.
+  * Yüksek erişilebilirlik (multi-main) ve harici storage/secrets gerekiyorsa.
+================================================================================

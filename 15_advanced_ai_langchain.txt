@@ -1,0 +1,147 @@
+================================================================================
+15 — ADVANCED AI: AI AGENT, LANGCHAIN, CHAINS, MEMORY, TOOLS
+================================================================================
+n8n 2.0 (Ocak 2026) ile native LangChain desteği çekirdeğe taşındı. n8n
+artık çizgisel otomasyon aracından, AI ajanlarını orkestre eden bir katmana
+dönüştü: akıl yürüten, planlayan ve araç (tool) kullanan sistemler.
+
+--------------------------------------------------------------------------------
+1. NEDEN n8n İLE AI AJANI?
+--------------------------------------------------------------------------------
+Üretimdeki ajan işinin çoğu "tutkal" koddur: girdi ayrıştırma, model çağırma,
+çıktıya göre dallanma, durum saklama, hata durumunda yeniden deneme, istisnada
+insana haber verme. n8n bu ilkelerin hepsini hazır sunar ve LangChain
+primitiflerini (tools, memory, output parsers) görsel kanvasa getirir.
+Hem görsel hem JavaScript ile ajan akışı kurabilirsiniz.
+
+--------------------------------------------------------------------------------
+2. LANGCHAIN KATEGORİSİ (Editörde "AI" / "LangChain")
+--------------------------------------------------------------------------------
+Ana bileşen grupları:
+  * MODEL NODES (Chat Model): OpenAI (GPT-4o), Anthropic (Claude),
+    Google Vertex AI / Gemini, Mistral, Groq, Ollama (yerel modeller),
+    OpenAI-uyumlu herhangi bir endpoint (generic).
+  * MEMORY NODES: Konuşma geçmişi yönetimi (Window Buffer, Summary Buffer,
+    Redis/Postgres tabanlı harici memory).
+  * CHAIN NODES: Hazır mantık zincirleri (Basic LLM Chain, Summarize,
+    QA with Documents / Retrieval QA, Structured Output Parser).
+  * VECTOR STORE NODES: RAG için (Pinecone, Qdrant, Supabase, Weaviate,
+    Milvus, Postgres pgvector). Detay: dosya 16.
+  * TOOLS: Ajanın kullanabileceği araçlar (HTTP Request tool, Code tool,
+    alt iş akışı tool, SerpAPI, Calculator, Wikipedia, Vector Store
+    retriever tool vb.).
+  * OUTPUT PARSERS: Yapılandırılmış çıktı (JSON şeması, otomatik düzeltme).
+  * EMBEDDINGS: OpenAI / Cohere / HuggingFace embedding node'ları.
+
+--------------------------------------------------------------------------------
+3. AI AGENT NODE (Cluster Node — root)
+--------------------------------------------------------------------------------
+AI Agent, bir "root node"dur. Yan girişlerinden şunları alır:
+  * Chat Model (zorunlu — "beyin").
+  * Memory (opsiyonel — durum/konuşma geçmişi).
+  * Tool(s) (opsiyonel — yetenekler; n8n alt iş akışları veya HTTP).
+  * Output Parser (opsiyonel — yapılandırılmış çıktı).
+  * Vector Store (opsiyonel — retriever tool olarak RAG).
+
+ÇALIŞMA: İçeride bir ReAct / function-calling döngüsü çalıştırır; model bir
+durdurma sinyali verene veya adım sınırına ulaşana kadar tool çağırıp akıl
+yürütür.
+
+DESTEKLENEN SAĞLAYICILAR (2026): OpenAI, Anthropic, Mistral, Google
+Vertex AI, Ollama (yerel), ve OpenAI-uyumlu generic endpoint'ler.
+
+ÖNEMLİ PARAMETRELER:
+  * System Message / Prompt: Ajanın rolü ve talimatları.
+  * Max Iterations (varsayılan ~10): ReAct döngüsünü sınırlar (sonsuz
+    döngüyü engeller).
+  * Tool seçimi ve açıklamaları (modelin ne zaman hangi tool'u
+    kullanacağını anlaması için iyi açıklama yazın).
+
+--------------------------------------------------------------------------------
+4. TEMEL AJAN KURULUM ADIMLARI
+--------------------------------------------------------------------------------
+  1. Kanvasa AI Agent node'u ekle.
+  2. Bir Chat Trigger'ı Agent'a bağla (sohbetle tetikleme).
+  3. Agent'ın "Model" girişine bir Chat Model bağla (örn. OpenAI GPT-4o —
+     en iyi akıl yürütme için, veya Claude büyük bağlam/yaratıcı yazım için).
+  4. (Opsiyonel) Memory bağla (multi-turn konuşma).
+  5. Tool'ları bağla: örn. "Get Order Status" için Postgres'e giden bir
+     alt iş akışını tool olarak ekle.
+  6. (Opsiyonel) Vector Store retriever tool ile RAG ekle.
+  7. Test et (Chat penceresinden mesaj gönder).
+
+--------------------------------------------------------------------------------
+5. TOOL (ARAÇ) KAVRAMI
+--------------------------------------------------------------------------------
+Tool'lar, modelin "eylem" yapmasını sağlar:
+  * n8n alt iş akışı tool: Herhangi bir iş akışını ajana yetenek olarak ver.
+  * HTTP Request tool: Bir API'yi tool olarak çağır.
+  * Code tool: Özel hesaplama.
+  * Hazır tool'lar: Calculator, SerpAPI (web arama), Wikipedia, vb.
+  * Vector Store retriever tool: Bilgi tabanından bağlam çek (RAG).
+İyi tool tasarımı: net isim, net açıklama, net girdi şeması.
+
+--------------------------------------------------------------------------------
+6. MEMORY (BELLEK) VE DURUM
+--------------------------------------------------------------------------------
+  * Window Buffer Memory: Son N mesaj.
+  * Summary Memory: Yuvarlanan (rolling) özet.
+  * Harici memory: Redis veya Postgres ile kalıcı.
+  * Uzun süreli ajanlar: genellikle session ID ile anahtarlanan Postgres
+    tablosu; mesajlar JSONB olarak + her K turda güncellenen "summary" sütunu.
+
+--------------------------------------------------------------------------------
+7. CHAINS (ZİNCİRLER)
+--------------------------------------------------------------------------------
+  * Basic LLM Chain: Tek adımlı prompt → yanıt.
+  * Summarization Chain: Uzun metni özetleme.
+  * Retrieval QA / QA with Documents: Vector store'dan bağlamla soru-cevap.
+  * Structured Output Parser: Modelin çıktısını belirli JSON şemasına
+    zorlama; boş yanıtta açıklayıcı hata (2026).
+
+--------------------------------------------------------------------------------
+8. TİPİK AJAN DESENLERİ
+--------------------------------------------------------------------------------
+  * Araştırma ajanı: Web ara (SerpAPI) → sayfa oku (HTTP) → Notion'a özet yaz.
+  * Triyaj ajanı: Zendesk ticket oku → sınıflandır (function-calling) →
+    yanıtla / escalate et / Linear issue oluştur.
+  * Planlama ajanı: Takvim davetini oku → katılımcı/niyet çıkar → takip
+    toplantısı planla.
+  * Müşteri destek ajanı: Soru yanıtla + sipariş durumu sorgula (tool).
+
+--------------------------------------------------------------------------------
+9. MULTI-AGENT VE GELİŞMİŞ
+--------------------------------------------------------------------------------
+  * 2026 ile daha iyi multi-agent desteği (ajanların ajanları tool olarak
+    çağırması, görev bölüştürme).
+  * @n8n/agents paketi (2.15) ile ajan altyapısı genişledi.
+  * MCP (Model Context Protocol) entegrasyonu: ajanlar MCP tool'larına
+    erişebilir; MCP OAuth client yönetimi (bkz. dosya 21).
+
+--------------------------------------------------------------------------------
+10. OPERASYONEL HUSUSLAR (Production'da AI)
+--------------------------------------------------------------------------------
+Üç ana hata modu: model timeout, tool hatası, sonsuz döngü.
+  * Max Iterations ile ReAct döngüsünü sınırla (sonsuz döngü).
+  * Tool çağrıları standart retry politikalarını miras alır
+    (exponential backoff, max attempts).
+  * Workflow timeout (global ve Wait node ile per-execution).
+  * Gözlemlenebilirlik: latency, token sayısı, kullanılan kaynakları logla;
+    bir tabloya yazıp drift'i izle. workflow-level OTEL (2026).
+  * Self-host genelde ajan iş yükleri için tercih edilir: uzun model
+    çağrıları cloud execution süresi yer, vector store gecikmesi runtime'a
+    yakınlıkla azalır, yerel modeller (Ollama) GPU'lu self-host ister.
+  * Tipik production topolojisi: n8n + Postgres + Redis + Qdrant tek
+    Kubernetes namespace; ağır akıl yürütme için Anthropic/OpenAI, ucuz
+    embedding/sınıflandırma için yerel Ollama.
+
+--------------------------------------------------------------------------------
+11. GÜVENLİK / GUARDRAILS
+--------------------------------------------------------------------------------
+  * IF node ile çıktı doğrulama (örn. RAG yanıtında alıntı var mı?).
+  * Confidence eşiği ve yeniden deneme (daha kısıtlı talimatla).
+  * Modelden kendi güvenini 0-1 derecelendirmesini iste (kör güvenme,
+    inceleme/iz sürmeyi kolaylaştırır).
+  * Sırları $secrets ile yönet; prompt injection'a karşı tool izinlerini
+    sınırla.
+================================================================================

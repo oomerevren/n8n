@@ -1,0 +1,110 @@
+================================================================================
+12 — FLOW LOGIC (AKIŞ KONTROLÜ): DALLANMA, DÖNGÜ, BİRLEŞTİRME
+================================================================================
+İş akışında veriyi yönlendirmek, koşullara göre dallandırmak, döngü kurmak
+ve birden çok kaynağı birleştirmek için kullanılan desenler.
+
+--------------------------------------------------------------------------------
+1. KOŞULLU DALLANMA (Branching)
+--------------------------------------------------------------------------------
+IF NODE
+  * İki çıkış: true / false. Item'ları koşula göre ayırır.
+  * Birden çok koşul (AND/OR), tip-duyarlı karşılaştırmalar.
+  * Örnek: skor >= 80 → "true" dalı, değilse "false" dalı.
+
+SWITCH NODE
+  * Çok yollu dallanma. Değere göre item'ları farklı çıkışlara yönlendirir.
+  * Rules modu (kurallar) veya Expression modu.
+  * Fallback (eşleşmeyen) çıkışı ile varsayılan yol.
+  * Örnek: status alanına göre 4 farklı yola ayırma.
+
+FILTER NODE
+  * Koşulu sağlamayan item'ları AKIŞTAN ÇIKARIR (tek çıkış).
+  * IF'ten farkı: false dalı yoktur, sadece eler.
+
+--------------------------------------------------------------------------------
+2. DÖNGÜ (Looping)
+--------------------------------------------------------------------------------
+Çoğu node zaten her item üzerinde otomatik döngü yapar. Açık döngü için:
+
+LOOP OVER ITEMS (Split In Batches)
+  * Item'ları parti parti (batch) işler. Her turda "Batch Size" kadar item.
+  * Rate-limit yönetimi, büyük listeleri parçalama, tur-bazlı işlem için.
+  * Çıkışlar: "loop" (her batch) ve "done" (bittiğinde).
+  * Döngü gövdesindeki son node, Loop node'a geri bağlanır.
+  * $runIndex ile kaçıncı turda olduğunuzu izleyebilirsiniz.
+
+KENDİ DÖNGÜN (Code node)
+  * Karmaşık döngüler için Code node içinde for/while.
+
+--------------------------------------------------------------------------------
+3. BİRLEŞTİRME (Merging)
+--------------------------------------------------------------------------------
+MERGE NODE
+  Birden çok daldan gelen veriyi birleştirir. Modlar:
+  * Append: Girişleri uç uca ekler (basit birleştirme).
+  * Combine:
+      - by Matching Fields (anahtara göre eşleştir, SQL join benzeri).
+      - by Position (konuma göre: 1.+1., 2.+2.).
+      - by All Possible Combinations (kartezyen).
+  * (Sürüme göre) SQL Query / Multiplex / Choose Branch seçenekleri.
+  Kullanım: Paralel API çağrılarının sonuçlarını tek akışta toplamak.
+
+--------------------------------------------------------------------------------
+4. BEKLEME VE ZAMANLAMA
+--------------------------------------------------------------------------------
+WAIT NODE
+  * Akışı duraklatır: belirli süre / belirli zamana kadar / webhook'a
+    kadar / form gönderimine kadar.
+  * $execution.resumeUrl ile dışarıdan devam ettirme (onay akışları).
+  * Rate limiting ve gecikmeli işlemler için.
+
+--------------------------------------------------------------------------------
+5. PARALEL ÇALIŞTIRMA
+--------------------------------------------------------------------------------
+  * Bir node'un çıkışını birden çok node'a bağlayarak paralel dallar.
+  * Örnek: 3 farklı API'yi aynı anda çağırıp Merge ile birleştir.
+  * Dikkat: Paralel dallar sıralı görünür ama mantıksal olarak ayrıdır;
+    birleştirmeden önce her dalın bitmesini Merge sağlar.
+
+--------------------------------------------------------------------------------
+6. ALT İŞ AKIŞLARI (Sub-workflows)
+--------------------------------------------------------------------------------
+EXECUTE SUB-WORKFLOW NODE
+  * Başka bir iş akışını çağırır; girdi verir, çıktı alır.
+  * Modülerleştirme, yeniden kullanım, karmaşıklığı bölme.
+  * Caller policy (kim çağırabilir) iş akışı ayarlarında belirlenir.
+  * AI Agent'larda alt iş akışları "tool" olarak da kullanılır.
+
+--------------------------------------------------------------------------------
+7. NoOp ve AKIŞ DÜZENLEME
+--------------------------------------------------------------------------------
+  * No Operation (NoOp): Hiçbir şey yapmaz; dalları birleştirme/işaretleme.
+  * Sticky Note: Mantığı belgelemek için kanvas notu.
+
+--------------------------------------------------------------------------------
+8. KOŞULLU AKIŞ ÖRNEK DESENİ (Lead Qualification)
+--------------------------------------------------------------------------------
+[Webhook (form)] 
+   → [AI Agent: skor üret] 
+   → [IF: skor >= eşik?]
+        ├─ true  → [WhatsApp: anında mesaj]
+        └─ false → [Email: nurture sekansına ekle]
+
+--------------------------------------------------------------------------------
+9. PARTIAL EXECUTION (Kısmi Yürütme)
+--------------------------------------------------------------------------------
+  * n8n yalnızca gereken kısmı yeniden çalıştırır (pinlenmiş/önceden çalışmış
+    node'ları tekrarlamaz). Geliştirmeyi hızlandırır.
+  * 2026 iyileştirmeleri: sub-node bağlantıları "non-blocking" sayılır;
+    $().item expression'ları kısmi yürütmede doğru çözülür; Wait node içeren
+    akışlarda yürütme geçmişi düzeltmeleri.
+
+--------------------------------------------------------------------------------
+10. AKIŞ KONTROLÜ İPUÇLARI
+--------------------------------------------------------------------------------
+  * Çok dallı mantıkta Switch + Merge kombinasyonu temizdir.
+  * Büyük listelerde Loop Over Items + Wait ile rate-limit'i aşma.
+  * Hata olabilecek node'larda "Continue on error" + ayrı error dalı.
+  * Karmaşık akışları alt iş akışlarına bölerek bakımı kolaylaştır.
+================================================================================

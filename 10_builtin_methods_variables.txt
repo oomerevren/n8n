@@ -1,0 +1,126 @@
+================================================================================
+10 — YERLEŞİK METODLAR VE DEĞİŞKENLER ($-syntax)
+================================================================================
+n8n, expression'larda ve Code node'da veriye erişmek için "$" ile başlayan
+yerleşik değişken ve metodlar sunar. Bazıları yalnızca expression'da veya
+yalnızca Code node'da çalışır (aşağıda işaretli).
+
+Açıklamalar: [E]=Expressions, [C]=Code node, [E/C]=her ikisi.
+
+--------------------------------------------------------------------------------
+1. MEVCUT ITEM / GİRDİ VERİSİ
+--------------------------------------------------------------------------------
+  $json            [E/C]  Mevcut item'ın JSON verisi. ($input.item.json kısaltması)
+  $json.fieldName  [E/C]  Mevcut item'ın bir alanı.
+  $binary          [E]    Mevcut item'ın binary verisi (Code'da yok).
+  $input.item      [E/C]  İşlenen mevcut item.
+  $input.all()     [E/C]  Tüm girdi item'ları (dizi).
+  $input.first()   [E/C]  İlk girdi item'ı.
+  $input.last()    [E/C]  Son girdi item'ı.
+  $input.params    [E/C]  Mevcut node'un parametreleri.
+  $input.context.noItemsLeft [E/C]  (Loop) işlenecek item kaldı mı.
+
+--------------------------------------------------------------------------------
+2. BAŞKA NODE'LARIN ÇIKTISI
+--------------------------------------------------------------------------------
+  $('NodeAdı').all()        [E/C]  Bir node'un tüm item'ları.
+  $('NodeAdı').first()      [E/C]  İlk item.
+  $('NodeAdı').last()       [E/C]  Son item.
+  $('NodeAdı').item         [E/C]  Bağlı (linked) item — bkz. item linking.
+  $('NodeAdı').params       [E/C]  O node'un parametreleri.
+  $('NodeAdı').context      [E/C]  O node'un bağlamı.
+  $('NodeAdı').itemMatching() [E/C] Eşleşen item.
+  $('NodeAdı').isExecuted   [E/C]  O node çalıştı mı.
+
+  NOT (eski sözdizimi):
+  $node["NodeAdı"].json.field   — hâlâ desteklenir.
+  $items("NodeAdı")             — eski; v1+'da $('NodeAdı').all() tercih edin.
+
+--------------------------------------------------------------------------------
+3. METADATA (Workflow / Execution / Node)
+--------------------------------------------------------------------------------
+  $workflow.id      [E/C]  İş akışı ID'si.
+  $workflow.name    [E/C]  İş akışı adı.
+  $workflow.active  [E/C]  Aktif mi.
+  $execution.id     [E/C]  Yürütme ID'si.
+  $execution.mode   [E/C]  Mod (manual/trigger).
+  $execution.resumeUrl [E/C]  Wait node devam URL'si.
+  $execution.customData [E/C]  Özel yürütme verisi (kaydet/oku).
+  $node             [E]    Mevcut node bilgisi (name, type ...).
+  $node.name        [E]    Node adı.
+  $prevNode.name    [E/C]  Bir önceki node adı.
+  $prevNode.outputIndex [E/C]  Çıkış indeksi.
+  $prevNode.runIndex [E/C] Çalıştırma indeksi.
+  $runIndex         [E/C]  Mevcut node çalıştırma indeksi (0-tabanlı).
+  $itemIndex        [E]    Batch içindeki item indeksi (Code'da yok).
+  $nodeVersion      [E/C]  Node sürümü.
+  $version          [E]    n8n sürümü (Code'da yok).
+
+--------------------------------------------------------------------------------
+4. KONFİGÜRASYON / SIRLAR
+--------------------------------------------------------------------------------
+  $env       [E/C]  Instance ortam değişkenleri (N8N_BLOCK_ENV_ACCESS_IN_NODE
+                    ile kapatılabilir; güvenlik için production'da önerilir).
+  $vars      [E/C]  Workflow/instance düzeyi değişkenler (Variables paneli;
+                    Enterprise/bazı Cloud). API key, base URL, feature flag.
+  $secrets   [E]    Harici secrets store (yalnızca self-hosted; Code'da yok).
+                    Örn: $secrets.<vault>.<item>.<field> (1Password vb.).
+
+--------------------------------------------------------------------------------
+5. STATIC DATA (Yürütmeler Arası Kalıcı Veri)
+--------------------------------------------------------------------------------
+  $getWorkflowStaticData('global')  [E/C]
+  $getWorkflowStaticData('node')    [E/C]
+  * İş akışı düzeyinde key-value deposu; değerler YÜRÜTMELER ARASINDA kalır.
+  * Sayaçlar, son çalışma zaman damgası, durum takibi için kullanışlıdır.
+  Örn (Code node):
+    const data = $getWorkflowStaticData('global');
+    data.lastRun = new Date().toISOString();
+
+--------------------------------------------------------------------------------
+6. TARİH / SAAT
+--------------------------------------------------------------------------------
+  $now    [E/C]  Şu anki an (Luxon DateTime, workflow timezone).
+  $today  [E/C]  Bugün gece yarısı (Luxon DateTime).
+  Örn: $now.plus({hours: 2}).toISO(), $today.toFormat("yyyy-MM-dd")
+
+--------------------------------------------------------------------------------
+7. YARDIMCI (CONVENIENCE) FONKSİYONLARI
+--------------------------------------------------------------------------------
+  $evaluateExpression(expr) [E/C]  Bir expression'ı çalıştır.
+  $ifEmpty(value, default)  [E/C]  Boşsa varsayılan döndür.
+  $if(cond, a, b)           [E]    Koşullu (Code'da yok; JS if kullanın).
+  $max(...)                 [E]    Maksimum (Code'da yok).
+  $min(...)                 [E]    Minimum (Code'da yok).
+  $jmespath(obj, query)     [E/C]  JMESPath ile sorgulama.
+
+--------------------------------------------------------------------------------
+8. SADECE HTTP REQUEST NODE'DA
+--------------------------------------------------------------------------------
+  $request    Son çalıştırmada gönderilen istek nesnesi.
+  $response   Son HTTP çağrısının yanıtı.
+  $pageCount  Çekilen sayfa sayısı (pagination).
+
+--------------------------------------------------------------------------------
+9. PYTHON KARŞILIKLARI (Code node, Python modu)
+--------------------------------------------------------------------------------
+JavaScript'teki "$" yerine Python'da "_" kullanılır:
+  $input.all()      → _input.all()
+  $json             → _json
+  $('node').first() → _('node').first()
+  $execution.id     → _execution.id
+  $workflow.name    → _workflow.name
+  $env              → _env
+  $vars             → _vars
+  $now              → _now
+  $today            → _today
+  $jmespath()       → _jmespath()
+
+--------------------------------------------------------------------------------
+10. NOTLAR
+--------------------------------------------------------------------------------
+  * Tüm veri dönüştürme fonksiyonları YALNIZCA expression editöründe çalışır.
+  * Bazı metodlar Code node'da yoktur (tablodaki [E] işaretlilere dikkat).
+  * Tam ve güncel referans: docs.n8n.io/code/builtin/overview/
+  * Cookbook (örnekler): docs.n8n.io/code/
+================================================================================

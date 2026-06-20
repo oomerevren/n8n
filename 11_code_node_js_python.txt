@@ -1,0 +1,138 @@
+================================================================================
+11 — CODE NODE (JavaScript & Python)
+================================================================================
+
+--------------------------------------------------------------------------------
+1. CODE NODE NEDİR?
+--------------------------------------------------------------------------------
+Code node, iş akışı içinde JavaScript veya Python yazıp çalıştırdığınız özel
+mantık node'udur. Önceki node'lardan gelen veriye erişir; item ekleyebilir,
+silebilir, güncelleyebilirsiniz. n8n'in yerleşik metod ve değişkenlerini
+$ (JS) / _ (Python) sözdizimiyle kullanırsınız.
+
+n8n'de iki yerde kod yazılır:
+  * Code node (bu dosya)
+  * Expression editörü ({{ }}) — bkz. dosya 09
+
+--------------------------------------------------------------------------------
+2. NE ZAMAN CODE NODE?
+--------------------------------------------------------------------------------
+  * Expression'ın yetmediği karmaşık mantık/dönüşüm (dizi/nesne yeniden
+    yapılandırma, gruplama, özel algoritmalar).
+  * Çok sayıda item'ı bir arada dönüştürme.
+  * Promise, console.log kullanımı.
+  * (Self-hosted) harici npm modülleri kullanımı.
+
+--------------------------------------------------------------------------------
+3. ÇALIŞMA MODLARI
+--------------------------------------------------------------------------------
+  A) RUN ONCE FOR ALL ITEMS (varsayılan)
+     Tüm item'lar bir kerede gelir; bir DİZİ döndürürsünüz.
+     $input.all() ile tüm item'lara erişilir.
+
+  B) RUN ONCE FOR EACH ITEM
+     Node her item için ayrı çalışır; TEK item döndürürsünüz.
+     $json ile mevcut item'a erişilir.
+
+--------------------------------------------------------------------------------
+4. VERİ FORMATI (Çok Önemli)
+--------------------------------------------------------------------------------
+Code node, n8n'in item formatında veri döndürmelidir:
+  * Her item: { json: { ... }, binary?: { ... } }
+  * "Run Once for All Items" → bir DİZİ döndür: [ { json: {...} }, ... ]
+  * "Run Once for Each Item" → tek nesne döndür: { json: {...} }
+
+--------------------------------------------------------------------------------
+5. JAVASCRIPT ÖRNEKLERİ
+--------------------------------------------------------------------------------
+// Run Once for All Items — tüm item'ları dönüştür
+const items = $input.all();
+return items.map(item => {
+  return {
+    json: {
+      fullName: `${item.json.firstName} ${item.json.lastName}`,
+      createdAt: $now.toISO()
+    }
+  };
+});
+
+// Birden çok node'dan veri birleştirme
+const github = $('Fetch GitHub Stats').all();
+const leads  = $('Fetch New Leads').all();
+return [{
+  json: {
+    date: $now.format ? $now.format('yyyy-MM-dd') : $now.toISODate(),
+    github_total: github[0]?.json?.total || 0,
+    new_leads: leads.length,
+    collected_at: $now.toISO()
+  }
+}];
+
+// Static data ile sayaç (yürütmeler arası kalıcı)
+const data = $getWorkflowStaticData('global');
+data.counter = (data.counter || 0) + 1;
+return [{ json: { runCount: data.counter } }];
+
+// console.log ile debug (NDV log çıktısında görünür)
+console.log("İşlenen item sayısı:", $input.all().length);
+
+--------------------------------------------------------------------------------
+6. PYTHON ÖRNEKLERİ
+--------------------------------------------------------------------------------
+# Python modunda "$" yerine "_" kullanılır.
+items = _input.all()
+results = []
+for item in items:
+    results.append({
+        "json": {
+            "full_name": f"{item['json']['firstName']} {item['json']['lastName']}",
+            "ts": _now.toISO()
+        }
+    })
+return results
+
+# Run Once for Each Item
+return { "json": { "upper": _json["name"].upper() } }
+
+--------------------------------------------------------------------------------
+7. PYTHON DESTEĞİ — DURUM (2026)
+--------------------------------------------------------------------------------
+  * Code node JavaScript (Node.js sandbox) ve Python destekler.
+  * JavaScript birincil dildir; expression sistemine tam erişim.
+  * 2025'te Python desteği genişledi (daha geniş veri kütüphaneleri,
+    iyileştirilmiş performans). Pyodide tabanlı çalışma.
+  * Native Python (task runner ile) hedefleniyor; bu BREAKING CHANGE
+    olduğundan mevcut Python scriptleri uyarlanabilir.
+  * Task runner mimarisi (N8N_RUNNERS_ENABLED) kod yürütmeyi izole eder
+    ve güvenliği artırır (external runner modu mevcut).
+
+--------------------------------------------------------------------------------
+8. HARİCİ KÜTÜPHANELER (Self-hosted)
+--------------------------------------------------------------------------------
+  * Self-hosted'da JS için harici npm modülleri eklenebilir:
+    NODE_FUNCTION_ALLOW_EXTERNAL ortam değişkeni ile izin verilen
+    paketler tanımlanır (örn. moment, lodash).
+    Örn: NODE_FUNCTION_ALLOW_EXTERNAL=lodash,moment
+  * NODE_FUNCTION_ALLOW_BUILTIN ile yerleşik Node modüllerine izin
+    (örn. crypto). Örn: NODE_FUNCTION_ALLOW_BUILTIN=crypto
+  * Cloud'da harici kütüphane kullanımı sınırlıdır.
+
+--------------------------------------------------------------------------------
+9. AI TRANSFORM NODE (Cloud)
+--------------------------------------------------------------------------------
+  * Doğal dil promptundan dönüşüm kodu üretir (örn. "Group by user and
+    sum totals", "categorize by sentiment").
+  * Üretilen kod node içinde salt-okunurdur; düzenlemek için Code node'a
+    kopyalanır. İş akışı bağlamını ve veri tiplerini anlar.
+  * Yalnızca Cloud'da kullanılabilir.
+
+--------------------------------------------------------------------------------
+10. EN İYİ UYGULAMALAR
+--------------------------------------------------------------------------------
+  * Mümkünse önce expression dene; sade tut.
+  * Döndürdüğün verinin { json: {...} } formatında olduğundan emin ol.
+  * null/undefined kontrolü yap (?. ve ?? veya try/except).
+  * Büyük veri ve binary'de bellek tüketimine dikkat.
+  * console.log ile debug et; üretimde gereksiz log bırakma.
+  * Tekrar kullanılan mantığı alt iş akışına çıkar.
+================================================================================

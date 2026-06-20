@@ -1,0 +1,140 @@
+================================================================================
+07 — CORE (ÇEKİRDEK) DÜĞÜMLER
+================================================================================
+Çekirdek node'lar belirli bir servise bağlı değildir; mantık, zamanlama,
+genel API çağrısı ve veri dönüştürme sağlar. En çok kullanılanlar:
+
+--------------------------------------------------------------------------------
+1. HTTP REQUEST  (n8n-nodes-base.httpRequest)
+--------------------------------------------------------------------------------
+n8n'in en güçlü node'u: native node'u olmayan HER API'ye bağlanır.
+
+TEMEL PARAMETRELER:
+  * Method: GET (oku), POST (oluştur), PUT/PATCH (güncelle), DELETE (sil).
+  * URL: Endpoint adresi. Expression desteği: {{ $json.userId }}.
+  * Authentication:
+      - None
+      - Predefined Credential Type (hazır servis kimlikleri)
+      - Generic Credential Type (Basic, Header, Query, OAuth1/2, Bearer).
+  * Query Parameters: ?limit=10&status=active gibi (key-value).
+  * Headers: Content-Type, Authorization, Accept, User-Agent, X-Request-ID.
+  * Body: JSON, Form-data (dosya), Form-urlencoded, Raw.
+  * Pagination: Çok sayfalı sonuçları otomatik toplama (Update parameter
+    / Next URL stratejileri).
+  * Retry on Fail: max tries + delay; güvenilirlik için.
+
+2026 GELİŞTİRMELERİ:
+  * Native OAuth 2.0 PKCE akışı.
+  * Üstel geri çekilmeli (exponential backoff) retry mantığı.
+  * Request chaining (istek zincirleme).
+
+ÖRNEK HEADER (Bearer token):
+  Authorization: Bearer {{ $json.accessToken }}
+
+--------------------------------------------------------------------------------
+2. IF  (n8n-nodes-base.if)
+--------------------------------------------------------------------------------
+  * Koşullu dallanma: item'ları "true" ve "false" çıkışlarına ayırır.
+  * Birden çok koşul (AND/OR) ile karşılaştırma (eşit, içerir, büyük,
+    boş mu, regex vb.). Tip-duyarlı karşılaştırma seçenekleri.
+
+--------------------------------------------------------------------------------
+3. SWITCH  (n8n-nodes-base.switch)
+--------------------------------------------------------------------------------
+  * Çok yollu dallanma: değere göre item'ları farklı çıkışlara yönlendirir.
+  * Rules (kural) modu veya Expression modu.
+  * "Fallback" (eşleşmeyen) çıkışı.
+
+--------------------------------------------------------------------------------
+4. SET / EDIT FIELDS  (n8n-nodes-base.set)
+--------------------------------------------------------------------------------
+  * Item'lara alan ekleme, var olanı değiştirme, kaldırma.
+  * Manuel mapping veya JSON modu.
+  * "Keep Only Set" ile sadece tanımlı alanları tutma.
+  * Veriyi sonraki node için biçimlendirmede en sık kullanılan node.
+
+--------------------------------------------------------------------------------
+5. CODE  (n8n-nodes-base.code)
+--------------------------------------------------------------------------------
+  * JavaScript veya Python ile özel mantık. Detay: dosya 11.
+  * "Run Once for All Items" veya "Run Once for Each Item" modları.
+
+--------------------------------------------------------------------------------
+6. MERGE  (n8n-nodes-base.merge)
+--------------------------------------------------------------------------------
+  * Birden çok daldan gelen veriyi birleştirir.
+  * Modlar: Append (uç uca), Combine (eşleştir: by key / by position /
+    by all), Multiplex / SQL Query (sürüme göre).
+  * Paralel API çağrılarının sonuçlarını tek akışta toplamak için.
+
+--------------------------------------------------------------------------------
+7. LOOP OVER ITEMS / SPLIT IN BATCHES  (n8n-nodes-base.splitInBatches)
+--------------------------------------------------------------------------------
+  * Item'ları parti parti (batch) işler; büyük listelerde rate-limit
+    yönetimi ve döngü mantığı için. Detay: dosya 12.
+
+--------------------------------------------------------------------------------
+8. WAIT  (n8n-nodes-base.wait)
+--------------------------------------------------------------------------------
+  * Akışı duraklatır: belirli süre, belirli zamana kadar, bir webhook'a
+    kadar veya bir form gönderimine kadar.
+  * Onay (approval) akışları, rate limiting, gecikmeler için.
+
+--------------------------------------------------------------------------------
+9. NO OPERATION (NoOp) / STICKY NOTE
+--------------------------------------------------------------------------------
+  * NoOp: Hiçbir şey yapmaz; akışı düzenleme/işaretleme için.
+  * Sticky Note: Kanvasa açıklama notu (node değil, dokümantasyon).
+
+--------------------------------------------------------------------------------
+10. STOP AND ERROR  (n8n-nodes-base.stopAnderror)
+--------------------------------------------------------------------------------
+  * Belirlediğiniz koşulda iş akışını kasıtlı hata ile durdurur ve
+    error workflow'u tetikler.
+
+--------------------------------------------------------------------------------
+11. EXECUTE SUB-WORKFLOW  (n8n-nodes-base.executeWorkflow)
+--------------------------------------------------------------------------------
+  * Başka bir iş akışını çağırır (modülerleştirme, yeniden kullanım).
+
+--------------------------------------------------------------------------------
+12. EXECUTE COMMAND  (n8n-nodes-base.executeCommand)
+--------------------------------------------------------------------------------
+  * Sunucuda shell komutu çalıştırır (yalnızca self-hosted; DevOps için).
+  * Güvenlik riski: yetki ve girdi doğrulamasına dikkat.
+
+--------------------------------------------------------------------------------
+13. VERİ DÖNÜŞTÜRME NODE'LARI
+--------------------------------------------------------------------------------
+  * Aggregate: Ayrı item'ları tek item'da grupla.
+  * Limit: Belirli sayıdan fazla item'ı kaldır.
+  * Remove Duplicates: Tüm alanlarda/alt küme alanlarda yinelenenleri sil.
+  * Sort: Sıralama veya rastgele seçim.
+  * Split Out: Liste içeren tek item'ı çok item'a böl.
+  * Summarize: Excel pivot tablo benzeri toplama/özetleme.
+  * Detay (ne zaman hangisi): dosya 08 ve 09.
+
+--------------------------------------------------------------------------------
+14. DİĞER FAYDALI ÇEKİRDEK NODE'LAR
+--------------------------------------------------------------------------------
+  * Respond to Webhook: Webhook'a özel HTTP yanıtı döndürür.
+  * Date & Time: Tarih/saat işlemleri (expression alternatifi).
+  * Edit Image: Görsel işleme.
+  * Compression: Sıkıştırma/açma.
+  * Read/Write Files from Disk: Dosya okuma/yazma (self-hosted).
+  * HTML / XML / Markdown: İçerik parse/dönüştürme.
+  * Crypto: Hash/HMAC/şifreleme yardımcıları.
+  * RSS Read, FTP, SSH, GraphQL, Webhook, Email (IMAP/SMTP) vb.
+
+--------------------------------------------------------------------------------
+15. 2026'DA "OLMAZSA OLMAZ" ÇEKİRDEK NODE'LAR (özet)
+--------------------------------------------------------------------------------
+  * Webhook — dış tetikleme
+  * HTTP Request — herhangi bir API
+  * IF / Switch — koşullu mantık
+  * Code — özel JS/Python
+  * Set/Edit Fields — veri biçimlendirme
+  * Merge — veri birleştirme
+  * Loop / Wait — zamanlama ve döngü
+  * Schedule Trigger — zamanlanmış çalıştırma
+================================================================================

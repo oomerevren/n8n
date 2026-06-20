@@ -1,0 +1,110 @@
+================================================================================
+20 — SECURITY (GÜVENLİK)
+================================================================================
+n8n production'da güvenlik; kimlik doğrulama, şifreleme, erişim kontrolü,
+sır yönetimi ve ağ güvenliği etrafında döner.
+
+--------------------------------------------------------------------------------
+1. KİMLİK DOĞRULAMA (Authentication)
+--------------------------------------------------------------------------------
+  * User Management: n8n kendi kullanıcı yönetimini sunar (sahip + davetli
+    kullanıcılar, roller).
+  * Basic Auth (eski/temel): N8N_BASIC_AUTH_ACTIVE + user/password.
+    (Modern kullanıcı yönetimi tercih edilir; basic auth daha çok geçici/
+    küçük kurulumlar için.)
+  * SSO (Enterprise): SAML, LDAP, OIDC ile kurumsal kimlik sağlayıcıları.
+  * 2FA / MFA: Kullanıcı hesapları için ek doğrulama.
+  * Şifre politikası: N8N_PASSWORD_MIN_LENGTH ile minimum uzunluk (2026).
+
+--------------------------------------------------------------------------------
+2. ŞİFRELEME (Encryption)
+--------------------------------------------------------------------------------
+  * Tüm credential'lar diskte AES-256 ile, N8N_ENCRYPTION_KEY kullanılarak
+    ŞİFRELENİR (encryption at rest).
+  * UI'da credential değerleri maskelenir; yetkili olmadan görülemez.
+  * KRİTİK: N8N_ENCRYPTION_KEY'i güvenli saklayın ve YEDEKLEYİN. Bu anahtar
+    olmadan credential'lar geri yüklenemez.
+  * N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true ile ayar dosyası izinleri.
+
+--------------------------------------------------------------------------------
+3. AĞ GÜVENLİĞİ
+--------------------------------------------------------------------------------
+  * HTTPS/TLS zorunlu: N8N_PROTOCOL=https; ters proxy ile sertifika.
+  * N8N_SECURE_COOKIE=true (HTTPS arkasında).
+  * Editör/UI'yi internete açıkça expose etmeyin; proxy + auth ardına alın.
+  * Worker'ların HTTP portunu public yapmayın.
+  * Self-host avantajı: on-premise sistemlere firewall arkasından erişim;
+    hassas veri altyapıdan çıkmaz.
+
+--------------------------------------------------------------------------------
+4. SIR YÖNETİMİ (Secrets)
+--------------------------------------------------------------------------------
+  * Sırları iş akışına HARDCODE ETMEYİN.
+  * Variables ($vars): yapılandırma değerleri (base URL, flag) — sır değil.
+  * External Secrets ($secrets, Enterprise): HashiCorp Vault, AWS Secrets
+    Manager, Azure Key Vault, GCP Secret Manager, 1Password. Runtime'da çekilir,
+    n8n'de saklanmaz. Project-scoped olabilir (2026).
+  * $env erişimini node'lardan kapat: N8N_BLOCK_ENV_ACCESS_IN_NODE=true
+    (production'da önerilir).
+
+--------------------------------------------------------------------------------
+5. RBAC (Rol Tabanlı Erişim Kontrolü) — Enterprise
+--------------------------------------------------------------------------------
+  * Roller: Owner, Admin, Member ve özel roller (custom roles).
+  * Custom Roles (Enterprise): İnce taneli izin kapsamları (scope).
+    - 2026: Assignments tab — bir role atanmış tüm kullanıcılar tek yerde.
+    - workflow:execute ayrı bir scope (çalıştırma izni, düzenleme/yayınlama
+      olmadan; hassas akışlar için uyumluluk gereksinimi).
+    - Role mapping rules (2026): SSO grup → rol eşleme kuralları, sıralama.
+  * Projects (Enterprise): Ekip/proje izolasyonu, proje düzeyinde erişim.
+
+--------------------------------------------------------------------------------
+6. AUDIT LOGGING & LOG STREAMING
+--------------------------------------------------------------------------------
+  * Audit logging (Enterprise): Kim, ne zaman, hangi credential'a/işleme
+    erişti — uyumluluk için.
+  * Log streaming (Enterprise): Logları harici SIEM/gözlem sistemine akıt.
+  * GDPR-mode execution logging (2026): loglarda PII maskeleme.
+
+--------------------------------------------------------------------------------
+7. KOD YÜRÜTME GÜVENLİĞİ
+--------------------------------------------------------------------------------
+  * Code node, Node.js sandbox / Pyodide içinde çalışır.
+  * Task runners (N8N_RUNNERS_ENABLED) ile kod izole süreçlerde çalışır.
+  * Harici npm modüllerini yalnızca güvendiklerinizle, NODE_FUNCTION_ALLOW_
+    EXTERNAL ile sınırlandırın.
+  * Execute Command node (shell) güçlüdür → girdi doğrulaması ve yetki şart.
+  * 2026: expression sandbox iyileştirmeleri (cross-realm, proxy trap,
+    process.version düzeltmeleri).
+
+--------------------------------------------------------------------------------
+8. WEBHOOK / FORM GÜVENLİĞİ
+--------------------------------------------------------------------------------
+  * Webhook'larda authentication (Header/Basic) kullanın.
+  * İmza doğrulama (HMAC) ile gelen isteklerin gerçekliğini kontrol edin.
+  * Form sayfaları sandboxing varsayılan açık; gerektiğinde env ile kontrol.
+  * Rate limiting ve girdi doğrulaması (kötü amaçlı payload'a karşı).
+
+--------------------------------------------------------------------------------
+9. UYUMLULUK (Compliance)
+--------------------------------------------------------------------------------
+  * Self-host ile veri ikametgahı (data residency) ve GDPR/HIPAA/SOC2
+    gereksinimleri karşılanabilir (veriler altyapınızda kalır).
+  * GDPR: kişisel verinin sınır ötesi geçmemesi; PII maskeleme.
+  * HIPAA: korunan sağlık verisini altyapınızda tutma.
+  * SOC2: sistem erişimi, loglama, denetlenebilirlik kontrolü.
+
+--------------------------------------------------------------------------------
+10. GÜVENLİK KONTROL LİSTESİ (Production)
+--------------------------------------------------------------------------------
+  [ ] HTTPS/TLS aktif, secure cookie açık.
+  [ ] N8N_ENCRYPTION_KEY güçlü, sabit ve yedekli.
+  [ ] Kullanıcı yönetimi + güçlü şifre politikası (+ MFA/SSO Enterprise).
+  [ ] $env node erişimi kapalı (N8N_BLOCK_ENV_ACCESS_IN_NODE=true).
+  [ ] Sırlar external secrets veya güvenli credential olarak; hardcode yok.
+  [ ] En az ayrıcalık: RBAC/projeler ile erişim sınırlı.
+  [ ] Webhook auth + imza doğrulama.
+  [ ] Audit log / log streaming (Enterprise) etkin.
+  [ ] Düzenli yedek (DB + encryption key) ve güncelleme.
+  [ ] Code/Execute Command için task runner izolasyonu ve girdi doğrulama.
+================================================================================

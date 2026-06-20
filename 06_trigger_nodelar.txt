@@ -1,0 +1,97 @@
+================================================================================
+06 — TRIGGER (TETİKLEYİCİ) DÜĞÜMLER
+================================================================================
+
+--------------------------------------------------------------------------------
+1. TRIGGER NEDİR?
+--------------------------------------------------------------------------------
+Trigger node, iş akışını başlatan node'dur. Her aktif iş akışında en az
+bir trigger bulunur. Bir olay, zamanlama veya gelen istek beklerler.
+Trigger çalıştığında iş akışının geri kalanı tetiklenir.
+
+--------------------------------------------------------------------------------
+2. ÇEKİRDEK TRIGGER DÜĞÜMLERİ
+--------------------------------------------------------------------------------
+
+MANUAL TRIGGER (When clicking 'Test workflow')
+  * Editörde elle test için. Production'da kullanılmaz.
+  * Yeni iş akışlarında varsayılan başlangıç node'u.
+
+SCHEDULE TRIGGER (Zamanlama)
+  * İş akışını belirli aralıklarla çalıştırır.
+  * Interval (saniye/dakika/saat/gün/hafta/ay) veya Cron expression.
+  * Örnek cron: "0 8 * * *" → her gün saat 08:00.
+  * Eski "Cron" node'unun yerini almıştır.
+  * GENERIC_TIMEZONE / workflow timezone ayarına dikkat.
+
+WEBHOOK (HTTP isteği ile tetikleme)
+  * Bir URL oluşturur; o URL'ye gelen HTTP isteği akışı tetikler.
+  * Test URL (editörde) ve Production URL (aktifken) ayrıdır.
+  * Method (GET/POST/PUT/...), authentication, response modu ayarlanır.
+  * Response: "Immediately", "When last node finishes", veya
+    "Using Respond to Webhook node" (özel yanıt).
+  * Dış servislerden (form, API, başka uygulama) tetikleme için temel.
+  * Detay: dosya 21.
+
+CHAT TRIGGER (Sohbet ile tetikleme)
+  * AI Agent / chatbot iş akışlarını sohbet mesajıyla başlatır.
+  * n8n'in gömülü chat arayüzü veya harici entegrasyon.
+  * Multi-turn konuşmalar için memory ile birlikte kullanılır.
+
+ERROR TRIGGER (Hata tetikleyici)
+  * Bir hata iş akışının (error workflow) ilk node'u olmalıdır.
+  * Başka bir iş akışı hata verdiğinde tetiklenir; hata verisini alır.
+  * Detay: dosya 13.
+
+EXECUTE SUB-WORKFLOW TRIGGER (When Executed by Another Workflow)
+  * Bir iş akışını başka bir iş akışından (veya AI Agent tool olarak)
+    çağrılabilir hale getirir. Girdi tanımları yapılabilir.
+
+FORM TRIGGER (n8n Form Trigger)
+  * n8n'in oluşturduğu bir web formu ile tetikleme.
+  * Form alanlarını tanımlar, gönderim akışı başlatır.
+  * Çok adımlı formlar ve form yanıt sayfaları desteklenir.
+  * (2026: forms sayfalarının sandboxing'ini kapatmak için env değişkeni var.)
+
+--------------------------------------------------------------------------------
+3. UYGULAMA TRIGGER DÜĞÜMLERİ (App Triggers)
+--------------------------------------------------------------------------------
+Birçok app node'unun bir de trigger versiyonu vardır. Bir olay olduğunda
+(yeni e-posta, yeni satır, yeni mesaj vb.) tetiklenir. Örnekler:
+  * Gmail Trigger — yeni e-posta geldiğinde.
+  * Google Sheets Trigger — yeni/güncellenen satır.
+  * Slack Trigger — yeni mesaj/olay.
+  * Telegram Trigger — yeni mesaj.
+  * Microsoft Outlook Trigger — yeni e-posta (OData filtreleri ile).
+  * Airtable / Notion / HubSpot / GitHub trigger'ları vb.
+
+TETİKLEME YÖNTEMLERİ:
+  * Polling (yoklama): n8n belirli aralıkla servisi kontrol eder.
+  * Webhook tabanlı: Servis n8n'e olay bildirir (anlık).
+
+--------------------------------------------------------------------------------
+4. POLLING vs WEBHOOK TRIGGERS
+--------------------------------------------------------------------------------
+  * POLLING: Belirli aralıkla API'yi sorgular. Basit ama gecikmeli ve
+    API kotası tüketir. (Schedule benzeri davranış.)
+  * WEBHOOK: Servis olay anında n8n'e POST atar. Anlık, verimli ama
+    servisin webhook desteklemesi ve n8n'in dışarıdan erişilebilir
+    olması gerekir (production URL, doğru WEBHOOK_URL ayarı).
+
+--------------------------------------------------------------------------------
+5. BİRDEN ÇOK TRIGGER
+--------------------------------------------------------------------------------
+  * Bir iş akışında birden fazla trigger olabilir; herhangi biri akışı
+    başlatabilir (örn. hem Webhook hem Schedule).
+  * Hangi trigger'ın tetiklediğine göre dallanma yapılabilir.
+
+--------------------------------------------------------------------------------
+6. TRIGGER İLE İLGİLİ İPUÇLARI
+--------------------------------------------------------------------------------
+  * Webhook için WEBHOOK_URL ortam değişkenini doğru ayarla (ters proxy
+    arkasında N8N_PROXY_HOPS, X-Forwarded-* başlıkları önemli).
+  * Schedule Trigger'da timezone karışıklığına dikkat.
+  * Trigger node'unda hata olursa error workflow'a giden veri farklıdır
+    (trigger{} alanı dolu olur, execution{} eksik). Bkz. dosya 13.
+  * Aktif olmayan iş akışında webhook'lar yalnızca Test URL ile çalışır.
+================================================================================

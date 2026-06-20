@@ -1,0 +1,157 @@
+================================================================================
+18 — HOSTING / SELF-HOSTING (Docker, Compose, Ortam Değişkenleri)
+================================================================================
+Self-hosting; veri kontrolü, ölçekleme özgürlüğü, vendor lock-in'den kaçınma
+ve özel entegrasyonlar için tercih edilir.
+
+--------------------------------------------------------------------------------
+1. KURULUM SEÇENEKLERİ
+--------------------------------------------------------------------------------
+  * npm (geliştirme/küçük): npm install n8n -g && n8n start
+  * Docker (önerilen tek node): kalıcı volume ile.
+  * Docker Compose (production temel): n8n + PostgreSQL (+ Redis + proxy).
+  * Kubernetes (production-scale).
+  * Yönetilen platformlar (Northflank, Railway, vb.) hızlı kurulum.
+
+--------------------------------------------------------------------------------
+2. DOCKER (Tek Node)
+--------------------------------------------------------------------------------
+  docker volume create n8n_data
+  docker run -it --rm \
+    --name n8n \
+    -p 5678:5678 \
+    -v n8n_data:/home/node/.n8n \
+    docker.n8n.io/n8nio/n8n
+KRİTİK: /home/node/.n8n volume'ünü kalıcı yapın. Aksi halde "docker compose
+down" sonrası verileriniz silinir.
+
+--------------------------------------------------------------------------------
+3. PRODUCTION SELF-HOSTING — TEMEL İLKELER
+--------------------------------------------------------------------------------
+Production self-hosting esasen 4 şey hakkındadır:
+  1) KALICILIK (persistence): Postgres + volume'ler.
+  2) URL DOĞRULUĞU: WEBHOOK_URL, N8N_HOST, N8N_PROTOCOL doğru olmalı.
+  3) ŞİFRELEME ANAHTARI: N8N_ENCRYPTION_KEY sabit ve yedekli.
+  4) RETENTION/PRUNING: Yürütme verisini erken yapılandır.
+
+Veritabanı: Postgres güvenli temel. MySQL/MariaDB v1.0'dan deprecated.
+
+--------------------------------------------------------------------------------
+4. ÖRNEK ORTAM DEĞİŞKENLERİ (.env)
+--------------------------------------------------------------------------------
+# --- Çekirdek ---
+NODE_ENV=production
+N8N_HOST=n8n.example.com
+N8N_PORT=5678
+N8N_PROTOCOL=https
+GENERIC_TIMEZONE=Europe/Istanbul
+N8N_LOG_LEVEL=info
+N8N_DIAGNOSTICS_ENABLED=false
+
+# --- URL'ler (webhook'lar için kritik) ---
+WEBHOOK_URL=https://n8n.example.com
+N8N_EDITOR_BASE_URL=https://n8n.example.com
+N8N_PUBLIC_API_BASE_URL=https://n8n.example.com
+N8N_SECURE_COOKIE=true
+
+# --- Güvenlik ---
+N8N_ENCRYPTION_KEY=...   # openssl rand -base64 32  (DEĞİŞTİR, YEDEKLE!)
+N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+N8N_BLOCK_ENV_ACCESS_IN_NODE=true
+N8N_PASSWORD_MIN_LENGTH=12     # (2026: min şifre uzunluğu yapılandırılabilir)
+
+# --- Veritabanı (PostgreSQL) ---
+DB_TYPE=postgresdb
+DB_POSTGRESDB_HOST=postgres
+DB_POSTGRESDB_PORT=5432
+DB_POSTGRESDB_DATABASE=n8n
+DB_POSTGRESDB_USER=n8n
+DB_POSTGRESDB_PASSWORD=...
+
+# --- Yürütme verisi (retention/pruning) ---
+EXECUTIONS_TIMEOUT=3600
+EXECUTIONS_DATA_PRUNE=true
+EXECUTIONS_DATA_MAX_AGE=336      # saat (14 gün)
+EXECUTIONS_DATA_SAVE_ON_ERROR=all
+EXECUTIONS_DATA_SAVE_ON_SUCCESS=all
+EXECUTIONS_RETRY_MAX=3
+
+# --- Task runners (kod izolasyonu, 2026) ---
+N8N_RUNNERS_ENABLED=true
+N8N_RUNNERS_MODE=external
+
+NOT: WEBHOOK_URL, N8N_ENCRYPTION_KEY ve retention/pruning'i birinci sınıf
+operasyonel yapılandırma olarak ele alın.
+
+--------------------------------------------------------------------------------
+5. DOCKER COMPOSE (n8n + Postgres + ters proxy) — özet
+--------------------------------------------------------------------------------
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on: [postgres]
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: n8n
+      POSTGRES_DB: n8n
+      POSTGRES_PASSWORD: ...
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+volumes:
+  n8n_data:
+  pg_data:
+
+* TLS/HTTPS: Caddy veya Traefik ile Let's Encrypt otomatik sertifika;
+  Nginx kullanıyorsanız client_max_body_size (dosya yükleme) ve proxy
+  timeout'larını artırın.
+
+--------------------------------------------------------------------------------
+6. TERS PROXY (REVERSE PROXY) VE WEBHOOK URL
+--------------------------------------------------------------------------------
+  * Son proxy atlamasında X-Forwarded-For, X-Forwarded-Host,
+    X-Forwarded-Proto başlıklarını ayarlayın.
+  * n8n'de N8N_PROXY_HOPS=1 ile gelen başlıklara güvendirin.
+  * Editör yanlış şema/port'la webhook linki gösteriyorsa N8N_PROTOCOL,
+    N8N_HOST ve WEBHOOK_URL'i düzeltip yeniden başlatın.
+
+--------------------------------------------------------------------------------
+7. BINARY DATA DEPOLAMA
+--------------------------------------------------------------------------------
+  * Varsayılan: filesystem/DB modu (tek node).
+  * Queue mode'da varsayılan binary modunu koruyun (filesystem modu queue'da
+    desteklenmez).
+  * Enterprise: external storage (S3 vb.) ile binary data ölçekleme.
+  * Binary'leri DB depolamasından çıkararak DB şişmesini önleyin.
+
+--------------------------------------------------------------------------------
+8. GÖZLEMLENEBİLİRLİK
+--------------------------------------------------------------------------------
+  * Prometheus metrikleri (N8N_METRICS) etkinleştir.
+  * Log seviyesi ve formatı (N8N_LOG_LEVEL, N8N_LOG_OUTPUT).
+  * 2026: OTEL (OpenTelemetry) workflow-level trace, güvenli trace exporter.
+  * Healthcheck: /healthz endpoint (N8N_PATH ile çalışacak şekilde düzeltildi).
+
+--------------------------------------------------------------------------------
+9. KAYNAK GEREKSİNİMLERİ
+--------------------------------------------------------------------------------
+  * Hafif iç otomasyon: 2 vCPU + 4 GB RAM.
+  * Yoğun/çok paralel: 4 vCPU + 8 GB RAM.
+  * 200+ aktif workflow / günde binlerce execution: 4 CPU + 8 GB + Postgres.
+  * AI iş yükleri için daha güçlü sunucu (LLM çağrıları, embedding).
+
+--------------------------------------------------------------------------------
+10. SIK SORUNLAR VE ÇÖZÜMLERİ
+--------------------------------------------------------------------------------
+  * Veri kayboldu: /home/node/.n8n volume'ü persist edilmemiş → ekle ve
+    yedekten geri yükle. "docker compose down" ile volume silmeyin.
+  * Webhook yanlış URL: N8N_PROTOCOL/N8N_HOST/WEBHOOK_URL düzelt + restart.
+  * Büyük dosya hatası: proxy body size ve upstream timeout artır.
+  * Disk doldu: eski yürütmeleri prune et, log rotate, binary'leri DB dışına al.
+  * Credential geri yüklenmiyor: N8N_ENCRYPTION_KEY yedeği eksik/yanlış.
+================================================================================

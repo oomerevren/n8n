@@ -1,0 +1,111 @@
+================================================================================
+13 — ERROR HANDLING (HATA YÖNETİMİ)
+================================================================================
+İş akışı tasarlarken olası hataları öngörmek ve zarif (graceful) şekilde
+yönetmek iyi bir uygulamadır. Error workflow ile bir yürütme başarısız
+olduğunda n8n'in nasıl tepki vereceğini kontrol edersiniz.
+
+--------------------------------------------------------------------------------
+1. HATALARI İNCELEME (Investigating)
+--------------------------------------------------------------------------------
+  * Executions listesi: Tek workflow veya erişiminiz olan tüm akışların
+    yürütmeleri. Hatalı yürütmeleri açıp hangi node'da, ne hata olduğunu
+    görürsünüz.
+  * Debug: Önceki bir yürütmenin verisini mevcut iş akışına yükleyip
+    yeniden çalıştırma (kayıtlı CE/Enterprise).
+  * Log streaming (Enterprise): Logları harici sisteme akıtma.
+
+--------------------------------------------------------------------------------
+2. NODE DÜZEYİNDE HATA YÖNETİMİ
+--------------------------------------------------------------------------------
+Her node'un Settings sekmesinde:
+
+  RETRY ON FAIL
+    * Hata durumunda otomatik yeniden deneme.
+    * Max Tries (deneme sayısı) + Wait Between Tries (bekleme).
+    * 2026: HTTP Request'te exponential backoff (üstel geri çekilme).
+
+  ON ERROR (Continue On Fail davranışı)
+    * Stop Workflow (varsayılan): Akışı durdurur.
+    * Continue (regular output): Hatayı yutar, normal çıkıştan devam eder.
+    * Continue (error output): Hatalı item'lar AYRI bir "error" çıkışından
+      akar; başarılılar normal çıkıştan. Hata dalını ayrı işlersiniz.
+
+  ALWAYS OUTPUT DATA
+    * Veri olmasa bile boş item üretir (akışın kopmasını önler).
+
+ÖRNEK: HTTP Request'te "Continue (error output)" + error dalında Slack
+uyarısı + normal dalda işleme devam.
+
+--------------------------------------------------------------------------------
+3. ERROR WORKFLOW (HATA İŞ AKIŞI)
+--------------------------------------------------------------------------------
+Her iş akışı için Workflow Settings'te bir "Error workflow" atanabilir.
+Bir yürütme başarısız olursa bu hata akışı çalışır (örn. e-posta/Slack
+uyarısı gönderir). Aynı error workflow birden çok iş akışında kullanılabilir.
+
+KURULUM:
+  1. Yeni iş akışı oluştur; ilk node "Error Trigger" olsun.
+  2. İsim ver (örn. "Error Handler"), kaydet.
+  3. Asıl iş akışında: Options (üç nokta) > Settings > Error workflow >
+     "Error Handler" seç > Save.
+  Artık o iş akışı hata verdiğinde Error Handler çalışır.
+
+--------------------------------------------------------------------------------
+4. ERROR TRIGGER'A GELEN VERİ
+--------------------------------------------------------------------------------
+Normal hatada (bir node hata verdiğinde) varsayılan veri:
+[
+  {
+    "execution": {
+      "id": "231",
+      "url": "https://n8n.example.com/execution/231",
+      "retryOf": "34",
+      "error": { "message": "Example Error Message", "stack": "Stacktrace" },
+      "lastNodeExecuted": "Node With Error",
+      "mode": "manual"
+    },
+    "workflow": { "id": "1", "name": "Example Workflow" }
+  }
+]
+
+NOTLAR:
+  * execution.id ve execution.url yalnızca yürütme DB'ye kaydedilmişse var.
+  * execution.retryOf yalnızca bu yürütme bir retry ise var.
+  * Hata ana iş akışının TRIGGER node'unda ise (akış hiç çalışmadıysa)
+    veri farklıdır: execution{} az, trigger{} dolu olur:
+    {
+      "trigger": {
+        "error": { "name": "WorkflowActivationError", "message": "", ... },
+        "mode": "trigger"
+      },
+      "workflow": { "id": "", "name": "" }
+    }
+
+--------------------------------------------------------------------------------
+5. KASITLI HATA OLUŞTURMA: STOP AND ERROR
+--------------------------------------------------------------------------------
+  * Stop And Error node'u ile belirlediğiniz koşulda yürütmeyi KASITLI
+    olarak başarısız kılabilir ve error workflow'u tetikleyebilirsiniz.
+  * Örnek: Doğrulama başarısızsa Stop And Error ile akışı durdur.
+
+--------------------------------------------------------------------------------
+6. 2026 HATA YÖNETİMİ İYİLEŞTİRMELERİ
+--------------------------------------------------------------------------------
+  * Başarısız yürütmeler artık yapılandırılabilir gecikmeyle yeniden
+    DENENİR (sessizce düşürülmek yerine).
+  * GDPR-mode execution logging: loglarda PII maskeleme.
+  * Error workflow'lar artık "workflow dependency" görünümünde desteklenir.
+  * Structured Output Parser boş yanıt aldığında açıklayıcı hata verir.
+
+--------------------------------------------------------------------------------
+7. HATA YÖNETİMİ EN İYİ UYGULAMALARI
+--------------------------------------------------------------------------------
+  * Her kritik production iş akışına bir Error workflow atayın.
+  * Geçici hatalar (network, rate-limit) için Retry On Fail + backoff.
+  * Beklenen hataları "Continue (error output)" ile ayrı dalda işleyin.
+  * Hata bildirimlerini Slack/Email/PagerDuty'ye yönlendirin.
+  * Save failed executions = all yaparak hata verisini saklayın (debug).
+  * AI/LLM çağrılarında timeout, max iterations ve tool error'larını
+    ayrıca ele alın (bkz. dosya 15).
+================================================================================

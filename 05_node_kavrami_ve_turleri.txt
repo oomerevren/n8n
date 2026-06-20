@@ -1,0 +1,114 @@
+================================================================================
+05 — NODE KAVRAMI VE TÜRLERİ
+================================================================================
+
+--------------------------------------------------------------------------------
+1. NODE NEDİR?
+--------------------------------------------------------------------------------
+Node, bir iş akışının temel yapı taşıdır. Her node belirli bir görevi
+yerine getirir: veri çeker, dönüştürür, başka servise gönderir, mantık
+uygular vb. n8n'in 1000+ entegrasyonu ve çekirdek (core) node'ları vardır.
+
+--------------------------------------------------------------------------------
+2. NODE TÜRLERİ (Ana Sınıflandırma)
+--------------------------------------------------------------------------------
+
+A) TRIGGER NODES (Tetikleyici Düğümler)
+   İş akışını başlatır. Bir olay/zamanlama/istek beklerler.
+   Örn: Schedule Trigger, Webhook, Chat Trigger, Manual Trigger,
+   uygulama trigger'ları (Gmail Trigger, Slack Trigger vb.).
+   Detay: dosya 06.
+
+B) ACTION NODES (Eylem Düğümleri)
+   Bir işlemi gerçekleştirir: veri oluştur/oku/güncelle/sil/gönder.
+   Genellikle belirli bir harici servise bağlanır (app nodes).
+   Bir Action, bir node'un yapabileceği belirli görevdir.
+
+C) CORE NODES (Çekirdek Düğümler)
+   Belirli bir servise değil, genel işlevselliğe odaklanır: mantık,
+   zamanlama, genel API çağrısı, veri dönüştürme. Hem action hem trigger
+   olabilirler. Örn: HTTP Request, IF, Switch, Code, Set/Edit Fields,
+   Merge, Loop, Wait, Schedule Trigger, Webhook. Detay: dosya 07.
+
+D) CLUSTER NODES (Küme Düğümleri)
+   Birlikte çalışan node grupları. Bir "root node" + bir veya daha fazla
+   "sub-node". Tek bir node yerine kök ve onu genişleten alt düğümler
+   kullanılır. AI/LangChain düğümlerinde yaygındır:
+     - Root: AI Agent
+     - Sub-nodes: Chat Model, Memory, Tools, Output Parser, Vector Store
+   Detay: dosya 15.
+
+--------------------------------------------------------------------------------
+3. APP NODES (UYGULAMA DÜĞÜMLERİ)
+--------------------------------------------------------------------------------
+Belirli bir harici servise (Slack, Google Sheets, Notion, Airtable,
+HubSpot, GitHub vb.) bağlanan node'lar. Her biri:
+  * Bir veya birden çok Resource (kaynak: örn. Message, Channel).
+  * Resource başına Operation (işlem: Create, Get, Update, Delete).
+  * Gerekli Credential bağlantısı.
+  * Trigger versiyonu olabilir (örn. Gmail Trigger).
+
+Native node'u olmayan servisler için HTTP Request node'u kullanılır.
+
+--------------------------------------------------------------------------------
+4. NODE PARAMETRELERİ VE YAPISI
+--------------------------------------------------------------------------------
+Bir node tipik olarak şunları içerir:
+  * Credential seçimi (kimlik doğrulama gerekiyorsa).
+  * Resource / Operation seçimi (app node'larında).
+  * Alanlar (fields): Sabit değer veya expression olarak doldurulur.
+  * Options / Additional Fields: İsteğe bağlı gelişmiş ayarlar.
+  * Settings sekmesi: Retry on fail, continue on error, notlar,
+    "Always output data", "Execute once" gibi davranış ayarları.
+
+--------------------------------------------------------------------------------
+5. NODE DAVRANIŞ AYARLARI (Settings sekmesi)
+--------------------------------------------------------------------------------
+  * Retry On Fail: Hata durumunda otomatik yeniden deneme (max tries,
+    wait between tries). Üstel geri çekilme (exponential backoff) destekli.
+  * On Error: Hata olursa ne yapılacağı:
+      - Stop Workflow (varsayılan): akışı durdur.
+      - Continue (using error output / regular output): hatayı yut, devam et.
+      - Continue (error output): hatalı item'lar ayrı çıkıştan akar.
+  * Always Output Data: Veri olmasa bile boş item üret.
+  * Execute Once: Birden çok item gelse de node'u bir kez çalıştır.
+  * Notes / Display note in flow: Node'a not ekleme.
+
+--------------------------------------------------------------------------------
+6. SUB-NODES (ALT DÜĞÜMLER) — Cluster Node Mantığı
+--------------------------------------------------------------------------------
+  * Root node ana işlevi yürütür (örn. AI Agent reasoning yapar).
+  * Sub-node'lar kök node'a "yan girişlerden" bağlanır (model, memory,
+    tool, parser). Bunlar normal veri akışını "blocklamaz"
+    (non-blocking sub-node connections — 2026 partial execution iyileştirmesi).
+  * 2.15: Agent alt düğümleri tek bir "multi-node setup card" altında
+    gruplanabilir.
+
+--------------------------------------------------------------------------------
+7. COMMUNITY NODES (TOPLULUK DÜĞÜMLERİ)
+--------------------------------------------------------------------------------
+  * Topluluk tarafından geliştirilen ek node'lar (npm paketleri).
+  * Settings > Community Nodes üzerinden kurulur.
+  * Resmi olmayan ama güçlü entegrasyonlar (örn. bazı LangChain paketleri).
+  * Self-hosted'da custom registry desteklenir.
+  * Dikkat: Güvenilir kaynaklardan kurun; doğrulanmamış kod riski.
+
+--------------------------------------------------------------------------------
+8. CUSTOM NODES (ÖZEL DÜĞÜMLER)
+--------------------------------------------------------------------------------
+  * Kendi node'unuzu TypeScript ile geliştirip paketleyebilirsiniz.
+  * n8n-nodes-starter şablonu ile başlanır.
+  * İç API'leri sarmalamak, özel auth akışları için kullanılır.
+  * Detay: dosya 22.
+
+--------------------------------------------------------------------------------
+9. NODE İSİMLENDİRME (teknik tip adları)
+--------------------------------------------------------------------------------
+Node JSON'larında tip adları şu şekildedir:
+  * Çekirdek: "n8n-nodes-base.httpRequest", "n8n-nodes-base.code",
+    "n8n-nodes-base.if", "n8n-nodes-base.merge",
+    "n8n-nodes-base.scheduleTrigger", "n8n-nodes-base.webhook" ...
+  * LangChain/AI: "n8n-nodes-langchain.agent",
+    "n8n-nodes-langchain.lmChatOpenAi" vb.
+Bu adları JSON import/export ve API ile çalışırken görürsünüz.
+================================================================================

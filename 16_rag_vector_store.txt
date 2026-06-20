@@ -1,0 +1,108 @@
+================================================================================
+16 — RAG (Retrieval-Augmented Generation) VE VECTOR STORE
+================================================================================
+RAG, bir LLM'e cevap üretmeden önce ilgili belge parçalarını (chunk) bir
+bilgi tabanından çekip bağlam olarak vererek "topraklanmış" (grounded)
+yanıtlar üretmektir. n8n bunu görsel node'larla no-code/low-code yapar.
+
+--------------------------------------------------------------------------------
+1. RAG MİMARİSİNİN İKİ AŞAMASI
+--------------------------------------------------------------------------------
+A) INGEST (Yükleme / İndeksleme) — bir kez veya periyodik:
+   1. Belge kaynağını izle/çek (Drive klasörü, Notion, Confluence, webhook).
+   2. Parse/temizle (PDF parse, HTML temizleme).
+   3. Chunk'la (Recursive Character Text Splitter node).
+   4. Embed et (OpenAI / Cohere / HuggingFace embeddings).
+   5. Vector store'a yaz (upsert) — metadata ile birlikte.
+
+B) QUERY (Sorgu) — her soruda:
+   1. Soruyu embed et.
+   2. Vector store'dan semantik en yakın top-k chunk'ı çek (retriever).
+   3. Chunk'ları LLM'e bağlam olarak ver (Retrieval QA / AI Agent tool).
+   4. (Opsiyonel) Output parser ile alıntı (citation) ID'lerini çıkar,
+      kaynak URL'lerine geri çöz.
+
+--------------------------------------------------------------------------------
+2. DESTEKLENEN VECTOR STORE'LAR (2026)
+--------------------------------------------------------------------------------
+  * Pinecone — yönetilen, milyonlarca vektörde hızlı; güçlü metadata
+    filtreleme; RAG için yaygın.
+  * Qdrant — açık kaynak; self-host'a uygun; n8n ile sık eşleştirilir.
+  * Supabase (pgvector) — Postgres üzerine; veri tek yerde.
+  * Postgres pgvector — mevcut Postgres'i vektör deposu yapma.
+  * Weaviate — açık kaynak vektör DB.
+  * Milvus — yüksek ölçekli vektör DB.
+  * (Ayrıca harici "Intelligence Mode" servisleri HTTP/MCP ile.)
+
+--------------------------------------------------------------------------------
+3. VECTOR STORE NODE KULLANIMI
+--------------------------------------------------------------------------------
+Vector Store node'ları genellikle iki modda çalışır:
+  * Insert / Upsert: Embedding'leri (metadata ile) yaz.
+  * Retrieve / Query / Tool: En yakın chunk'ları çek.
+Bağlanan alt düğümler:
+  * Embeddings node (hangi embedding modeli).
+  * (Tool modunda) AI Agent'a retriever tool olarak bağlanır.
+
+--------------------------------------------------------------------------------
+4. CHUNKING (PARÇALAMA) İYİ UYGULAMALARI
+--------------------------------------------------------------------------------
+  * Recursive Character Text Splitter ile başlık/token'a göre böl.
+  * Destek/politika korpusları için 512–1024 token chunk, 64–128 token
+    overlap iyi performans verir.
+  * Büyük chunk: daha az retrieval çağrısı ama daha yüksek bağlam maliyeti.
+  * Küçük chunk: daha hassas ama daha çok çağrı.
+
+--------------------------------------------------------------------------------
+5. EMBEDDINGS
+--------------------------------------------------------------------------------
+  * OpenAI embeddings (text-embedding-3-small/large) yaygın.
+  * Cohere, HuggingFace alternatifleri.
+  * Ucuz/yerel embedding için Ollama (self-host, GPU).
+  * Sorgu ve indeks AYNI embedding modeliyle yapılmalı.
+
+--------------------------------------------------------------------------------
+6. ÖRNEK RAG İŞ AKIŞI (No-code)
+--------------------------------------------------------------------------------
+INGEST:
+  [Drive Trigger / Schedule]
+    → [Download/Parse PDF]
+    → [Recursive Text Splitter]
+    → [Embeddings (OpenAI)]
+    → [Vector Store: Upsert (Qdrant)]
+
+QUERY:
+  [Chat Trigger]
+    → [AI Agent]
+         ├─ Model: OpenAI/Anthropic
+         ├─ Tool: Vector Store retriever (aynı Qdrant)
+         └─ Output Parser: citation çıkar
+    → [Kaynakları çöz + yanıtı döndür]
+
+--------------------------------------------------------------------------------
+7. RAG İÇİN GÜVENİLİRLİK / GUARDRAILS
+--------------------------------------------------------------------------------
+  * IF node ile "yanıt alıntı içeriyor mu?" kontrolü; içermiyorsa daha
+    kısıtlı talimatla yeniden çalıştır.
+  * Confidence eşiği uygula.
+  * Her adımın girdi/çıktısını gözlemleyebildiğin için (her şey node)
+    hata ayıklama ve retry kolaydır; bu görünürlük production'da kritiktir.
+  * Loglar: latency, token sayısı, en iyi kaynaklar → tabloya yaz, drift izle.
+
+--------------------------------------------------------------------------------
+8. İÇERİK ÜRETİM (RAG destekli) DESENİ
+--------------------------------------------------------------------------------
+  [Notion/Airtable: brief çek (konu, persona, anahtar kelime, kaynak)]
+    → [Vector Store: ürün dokümanı/eski makale/SME notu çek]
+    → [LLM: yapılandırılmış taslak → ilk metin]
+    → [İnsan onayı (Wait) → yayınla]
+
+--------------------------------------------------------------------------------
+9. PERFORMANS / MALİYET İPUÇLARI
+--------------------------------------------------------------------------------
+  * Vector store'u n8n runtime'ına yakın konumlandır (gecikme).
+  * Embedding ve sınıflandırma için ucuz/yerel modeller; akıl yürütme için
+    güçlü modeller (model karması).
+  * Top-k'yi makul tut (gereksiz bağlam token maliyeti artırır).
+  * Tekrarlı sorularda cache düşün.
+================================================================================

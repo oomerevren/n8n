@@ -1,0 +1,135 @@
+================================================================================
+01 — n8n'E GİRİŞ VE TEMEL KAVRAMLAR
+================================================================================
+
+--------------------------------------------------------------------------------
+1. n8n NEDİR?
+--------------------------------------------------------------------------------
+n8n (okunuşu "n-eight-n"), "fair-code" lisanslı bir iş akışı (workflow)
+otomasyon aracıdır. Bir API'si olan herhangi bir uygulamayı başka bir
+uygulamayla bağlamanızı ve verileri az kod veya hiç kod yazmadan
+işlemenizi sağlar.
+
+n8n, klasik otomasyon (örn. Zapier, Make) ile AI/ajan tabanlı otomasyonu
+tek bir görsel kanvasta birleştirir. 2026 itibariyle n8n, sadece
+"trigger → action" mantığından çıkıp tam bir AI Agent orkestrasyon
+katmanına dönüşmüştür (n8n 2.0, Ocak 2026).
+
+Kuruluş: 2019, Berlin merkezli.
+
+ÖNE ÇIKAN ÖZELLİKLER:
+* Customizable (Özelleştirilebilir): Esnek iş akışları + özel node yazma.
+* Convenient (Pratik): npm/Docker ile kendi sunucunda veya Cloud'da.
+* Privacy-focused (Gizlilik odaklı): Self-host ile veriler senin altyapında.
+* Kod + No-code hibrit: Görsel editör + Code node (JS/Python).
+* Native AI: AI Agent, LangChain düğümleri, vector store, memory.
+
+--------------------------------------------------------------------------------
+2. n8n NE İŞE YARAR? (Tipik Kullanım Senaryoları)
+--------------------------------------------------------------------------------
+* Uygulamalar arası veri senkronizasyonu (CRM ↔ Sheets ↔ Slack).
+* Form/webhook ile tetiklenen otomatik süreçler.
+* Zamanlanmış (cron) raporlar ve veri toplama.
+* AI destekli içerik üretimi, sınıflandırma, özetleme.
+* RAG (Retrieval-Augmented Generation) tabanlı soru-cevap botları.
+* Lead qualification, ticket triyajı, e-posta nurture akışları.
+* DevOps: shell komutları, API çağrıları, izleme/uyarı sistemleri.
+* Doküman istihbaratı: PDF parse, veri çıkarımı, normalizasyon.
+
+--------------------------------------------------------------------------------
+3. TEMEL KAVRAMLAR (Sözlük)
+--------------------------------------------------------------------------------
+
+WORKFLOW (İş Akışı)
+  Bir süreci otomatikleştirmek için birbirine bağlı node'lar koleksiyonu.
+  Bir tetikleyici (trigger) ile başlar, ardından işlem adımları gelir.
+
+NODE (Düğüm)
+  İş akışının yapı taşı. Her node bir görevi yerine getirir: veri çeker,
+  dönüştürür, başka servise gönderir, mantık uygular vb. Kanvasta
+  kutucuk olarak görünür ve bağlantılarla (connection) birbirine bağlanır.
+
+TRIGGER NODE (Tetikleyici Düğüm)
+  İş akışını başlatan node. Örn: Schedule Trigger (zaman), Webhook
+  (HTTP isteği), Chat Trigger (sohbet mesajı), bir uygulama olayı.
+  Her aktif iş akışında en az bir trigger bulunur.
+
+ACTION (Eylem)
+  Bir node'un yaptığı belirli iş: veri oluşturma, güncelleme, gönderme.
+  Bir Action seçtiğinizde n8n ilgili işlemi önceden seçilmiş halde ekler.
+
+CONNECTION (Bağlantı)
+  Node'lar arası veri akışını gösteren çizgiler. Bir node'un çıktısı
+  bir sonraki node'un girdisi olur.
+
+ITEM (Öğe)
+  n8n'de node'lar arası geçen tüm veri "array of objects" (nesne dizisi)
+  formatındadır. Dizideki her bir nesneye "item" denir. Node'lar genellikle
+  her item üzerinde tek tek (iterate ederek) çalışır.
+
+EXPRESSION (İfade)
+  {{ ... }} sözdizimiyle node parametrelerine gömülen küçük JS benzeri kod.
+  Önceki node verilerini, metadata'yı veya ortam değişkenlerini dinamik
+  olarak parametreye taşır. Örn: {{ $json.city }}
+
+CREDENTIAL (Kimlik Bilgisi)
+  Harici servislere kimlik doğrulamak için saklanan veriler (API key,
+  OAuth token, kullanıcı/şifre, özel anahtar). Şifrelenmiş saklanır.
+
+EXECUTION (Yürütme/Çalıştırma)
+  İş akışının bir kez çalıştırılması. Başarılı veya hatalı olabilir.
+  Executions listesinde geçmiş çalıştırmaları inceleyebilirsiniz.
+
+CLUSTER NODE (Küme Düğümü)
+  Birlikte çalışan node grubu: bir "root node" ve onu genişleten bir veya
+  daha fazla "sub-node". AI Agent + Chat Model + Memory + Tools gibi.
+
+CANVAS (Kanvas)
+  İş akışını görsel olarak inşa ettiğiniz çalışma alanı. n8n 2.0 ile
+  uzamsal (spatial) kanvasa, gruplanmış node kümelerine geçildi.
+
+NDV (Node Detail View)
+  Bir node'a çift tıkladığınızda açılan, parametreleri ayarladığınız
+  ve girdi/çıktı verilerini gördüğünüz detay paneli.
+
+--------------------------------------------------------------------------------
+4. n8n MİMARİSİNİN GENEL GÖRÜNÜMÜ
+--------------------------------------------------------------------------------
+[Trigger] → [Node 1] → [Node 2] → ... → [Çıktı/Action]
+                 │
+                 └─ (dallanma: IF/Switch ile birden fazla yol)
+
+* Veri her zaman bir array of items olarak akar.
+* Node'lar item'ları sırayla işler (bazıları toplu işler).
+* Expressions ile veri node'lar arasında taşınır ve dönüştürülür.
+* Credentials node'lara bağlanarak kimlik doğrulamayı sağlar.
+* AI iş akışlarında "root node" (AI Agent) etrafına "sub-node"lar
+  (model, memory, tools, vector store) bağlanır.
+
+--------------------------------------------------------------------------------
+5. n8n vs ZAPIER vs MAKE (Kısa Karşılaştırma)
+--------------------------------------------------------------------------------
+* Self-hosting: n8n ✅ tam destek | Zapier ❌ | Make ❌
+* Özel kod (JS/Python): n8n ✅ tam | Zapier/Make ⚠️ sınırlı
+* Native AI Agent (tool calling): n8n ✅ çok sağlayıcı | diğerleri sınırlı
+* Git ile versiyonlama: n8n ✅ | Zapier/Make ❌
+* Hazır entegrasyon sayısı: Zapier daha fazla; ancak n8n HTTP Request
+  ile herhangi bir API'ye bağlanabilir.
+* Öğrenme eğrisi: n8n orta-dik | Zapier kolay | Make orta.
+* Hedef kitle: n8n geliştirici/hibrit ekipler; Zapier teknik olmayan
+  kullanıcılar; Make görsel otomasyon meraklıları.
+
+Özet: Teknik ekipler için n8n daha güçlü, esnek ve ölçekte daha ucuzdur.
+
+--------------------------------------------------------------------------------
+6. LİSANS (FAIR-CODE / SUSTAINABLE USE LICENSE)
+--------------------------------------------------------------------------------
+* n8n "fair-code" modelini kullanır (Sustainable Use License).
+* Self-hosted Community Edition ücretsizdir ve sınırsız çalıştırma sunar.
+* Kaynak kodu görülebilir, kişisel/iç kullanım için değiştirilebilir.
+* Bazı Enterprise özellikleri (SSO, audit log, environments vb.) ücretli
+  lisans gerektirir.
+* n8n'i bir hizmet olarak satmak/host etmek ticari lisans gerektirir.
+
+Detaylar: https://docs.n8n.io/sustainable-use-license/
+================================================================================

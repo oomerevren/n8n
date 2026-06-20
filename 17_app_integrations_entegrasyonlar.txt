@@ -1,0 +1,100 @@
+================================================================================
+17 — APP INTEGRATIONS (UYGULAMA ENTEGRASYONLARI)
+================================================================================
+n8n 1000+ entegrasyona sahiptir. Native node'u olmayan her servise HTTP
+Request node ile bağlanılabilir. Bu dosya popüler entegrasyonları ve 2026'da
+eklenen yeni node'ları özetler.
+
+--------------------------------------------------------------------------------
+1. ENTEGRASYON YAPISI (Resource / Operation)
+--------------------------------------------------------------------------------
+Her app node tipik olarak:
+  * Bir Credential bağlantısı (kimlik doğrulama).
+  * Resource (kaynak): örn. Slack'te Message, Channel, User.
+  * Operation (işlem): Create, Get, Get Many, Update, Delete, Search.
+  * Trigger versiyonu (varsa): olay tabanlı başlatma.
+
+--------------------------------------------------------------------------------
+2. EN POPÜLER ENTEGRASYONLAR
+--------------------------------------------------------------------------------
+AI / LLM:
+  * OpenAI — sohbet, görsel, embedding, ses; AI özet/sınıflandırma/üretim.
+  * Anthropic (Claude) — büyük bağlam, yaratıcı yazım, akıl yürütme.
+  * Google Gemini / Vertex AI, Mistral, Perplexity, Groq, ElevenLabs (ses).
+  * Ollama — yerel/açık model çalıştırma (self-host).
+
+VERİ / TABLOLAR:
+  * Google Sheets — yapısal veri oku/yaz; raporlama, hafif depolama.
+  * Airtable — zengin veritabanı + trigger/action.
+  * Notion — doküman oluştur/güncelle, iç raporlama.
+  * Baserow — açık kaynak Airtable alternatifi (2026'da eklendi).
+
+İLETİŞİM:
+  * Slack — mesaj, uyarı, etkileşimli güncellemeler.
+  * Telegram, Discord, Microsoft Teams.
+  * Gmail / Microsoft Outlook — e-posta gönder/oku, trigger.
+  * WhatsApp Business Cloud — anlık mesajlaşma (lead yanıtı vb.).
+  * Resend — transactional e-posta (React email şablonları, 2026'da eklendi).
+
+CRM / İŞ:
+  * HubSpot, Salesforce (JWT credential düzeltmeleri 2026), Pipedrive.
+  * Zendesk, Linear, Jira, Zammad (ticket güncelleme desteği 2026).
+
+GELİŞTİRİCİ / DEVOPS:
+  * GitHub / GitLab — repo, issue, PR.
+  * PagerDuty, Datadog, Grafana.
+  * AWS, GCP, Azure servisleri; SSH, FTP, GraphQL.
+
+DEPOLAMA / DOSYA:
+  * Google Drive, Dropbox, S3, OneDrive.
+
+VECTOR / AI ALTYAPI:
+  * Pinecone, Qdrant (2026'da node), Supabase, Weaviate, Milvus.
+
+--------------------------------------------------------------------------------
+3. 2026'DA EKLENEN / GÜNCELLENEN NODE'LAR (örnekler)
+--------------------------------------------------------------------------------
+  * Ocak–Haziran 2026 arası 35+ yeni node.
+  * Anthropic Claude, Google Gemini, Perplexity, ElevenLabs, Groq (özel
+    AI node'ları).
+  * Cal.com node — randevu oluştur/iptal/yeniden planla (Mart 2026).
+  * Baserow node — self-host veri araçları (Nisan 2026).
+  * Resend node — transactional e-posta (Mayıs 2026).
+  * Qdrant node — vektör işlemleri (upsert/search/delete), RAG için.
+  * WordPress node — OAuth2 desteği (2026).
+  * Microsoft SQL — raw query parameters alanı.
+  * Microsoft Outlook Trigger — OData operatör önceliği düzeltmesi.
+
+--------------------------------------------------------------------------------
+4. HTTP REQUEST İLE ÖZEL ENTEGRASYON
+--------------------------------------------------------------------------------
+Native node yoksa veya yeni bir API için:
+  * HTTP Request node ile herhangi bir REST/GraphQL API'ye bağlan.
+  * Auth: Generic Credential (Header/Bearer/OAuth2/Basic).
+  * Pagination, retry, request chaining ile tam kontrol.
+  * Çoğu API dokümanını import ederek hızlı kurulum (bazı sürümlerde
+    "Import cURL" özelliği).
+
+--------------------------------------------------------------------------------
+5. COMMUNITY NODES İLE EK ENTEGRASYON
+--------------------------------------------------------------------------------
+  * Settings > Community Nodes ile npm paketi olarak ek entegrasyon kur.
+  * Resmi olmayan ama güçlü; güvenilir kaynaklardan kurun.
+  * Self-host'ta custom registry desteklenir.
+
+--------------------------------------------------------------------------------
+6. ENTEGRASYON SEÇERKEN
+--------------------------------------------------------------------------------
+  * Native node varsa onu kullan (bakımlı, OAuth hazır, kolay).
+  * Yoksa HTTP Request (esnek, her şeye bağlanır).
+  * Topluluk node'u varsa değerlendir (güvenlik/bakım riskini tart).
+  * AI iş yükleri için: model + memory + vector store + tool kombinasyonu.
+
+--------------------------------------------------------------------------------
+7. EN ÇOK KULLANILAN ENTEGRASYON KOMBİNASYONLARI (örnek)
+--------------------------------------------------------------------------------
+  * AI araçları: OpenAI/Anthropic + Google Sheets + Slack.
+  * İç dashboard: HTTP Request (çoklu API) + Merge + Code + Postgres.
+  * Pazarlama: Form/Webhook + AI skorlama + WhatsApp/Email + CRM.
+  * Doküman istihbaratı: Drive + PDF parse + Embeddings + Qdrant + LLM.
+================================================================================

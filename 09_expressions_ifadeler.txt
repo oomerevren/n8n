@@ -1,0 +1,157 @@
+================================================================================
+09 — EXPRESSIONS (İFADELER)
+================================================================================
+
+--------------------------------------------------------------------------------
+1. EXPRESSION NEDİR?
+--------------------------------------------------------------------------------
+Expression, node parametrelerine doğrudan gömülen, JavaScript benzeri küçük
+kod parçasıdır. {{ ... }} sözdizimi kullanılır. Önceki node verilerini,
+iş akışı metadata'sını veya ortam değişkenlerini dinamik olarak parametreye
+taşımak için kullanılır.
+
+  * {{ }} içindeki HER ŞEY JavaScript'tir.
+  * Tek satırdır; yeni fonksiyon TANIMLAYAMAZSINIZ, çok satırlı kod yazamaz.
+  * Karmaşık mantık için Code node'a geçin (bkz. dosya 11).
+  * Avantaj: Hesaplanan değerin anında ÖNİZLEMESİ vardır → mümkünse tercih edin.
+
+NE ZAMAN EXPRESSION KULLANILIR?
+  * Önceki node'dan değer çekmek: {{ $json.body.city }}
+  * Alan içinde hafif dönüşüm/hesap yapmak.
+  * Ekstra node eklemeden mantığı parametreye yakın tutmak.
+
+--------------------------------------------------------------------------------
+2. SABİT (FIXED) vs EXPRESSION MODU
+--------------------------------------------------------------------------------
+Her parametre alanının yanındaki ikon/dişli ile mod değiştirilir:
+  * Fixed: Sabit (statik) değer girersiniz.
+  * Expression: {{ }} ile dinamik değer hesaplarsınız.
+Drag & drop ile bir alanı bırakınca alan otomatik Expression moduna geçer.
+
+--------------------------------------------------------------------------------
+3. TEMEL SÖZDİZİMİ ÖRNEKLERİ
+--------------------------------------------------------------------------------
+  {{ $json.fieldName }}            → Mevcut item'ın bir alanı
+  {{ $json["alan adı"] }}          → Boşluk/özel karakterli anahtar
+  {{ $json.user?.address?.city }}  → Güvenli iç içe erişim (optional chaining)
+  {{ $('Node Adı').item.json.field }} → Belirli bir node'un mevcut item'ı
+  {{ $('Webhook').first().json.body }} → Bir node'un ilk item'ı
+  {{ $('HTTP Request').all() }}    → Bir node'un tüm item'ları
+  {{ $prevNode.name }}             → Bir önceki node'un adı
+  {{ $now.toISO() }}               → Şimdiki zaman (ISO)
+  {{ $today.toFormat("yyyy-MM-dd") }} → Bugünün tarihi (formatlı)
+  {{ $vars.apiBaseUrl }}           → Workflow değişkeni
+  {{ $runIndex }}                  → Döngüde çalıştırma indeksi
+  {{ $itemIndex }}                 → Batch içindeki item indeksi
+
+--------------------------------------------------------------------------------
+4. KOŞULLU MANTIK (Expression içinde)
+--------------------------------------------------------------------------------
+  // Ternary
+  {{ $json.score >= 90 ? 'A' : $json.score >= 80 ? 'B' : 'C' }}
+
+  // Nullish coalescing (null/undefined ise varsayılan)
+  {{ $json.nickname ?? $json.firstName }}
+  {{ $json.city ?? 'Bilinmeyen Şehir' }}
+
+  // Optional chaining (güvenli erişim)
+  {{ $json.user?.address?.city ?? 'Şehir yok' }}
+
+  // Logical OR (falsy ise varsayılan: 0, '', null, undefined)
+  {{ $json.displayName || $json.email }}
+
+  // Çoklu koşul
+  {{ $json.age >= 18 && $json.country === 'TR' ? 'Uygun' : 'Uygun değil' }}
+
+  // n8n yardımcı fonksiyonları
+  {{ $if($json.active, "Aktif", "Pasif") }}
+  {{ $ifEmpty($json.name, "İsimsiz") }}
+
+--------------------------------------------------------------------------------
+5. STANDART JAVASCRIPT METODLARI (Expression içinde kullanılabilir)
+--------------------------------------------------------------------------------
+  // String
+  {{ $json.text.toUpperCase() }}
+  {{ $json.text.toLowerCase() }}
+  {{ $json.text.includes("foo") }}
+  {{ $json.text.trim() }}
+  {{ $json.text.split(",") }}
+  {{ $json.text.replace("a", "b") }}
+
+  // Sayı / Math
+  {{ Math.round($json.value) }}
+  {{ Math.max($json.a, $json.b) }}
+
+  // Array
+  {{ $json.items.length }}
+  {{ $json.items.join(", ") }}
+  {{ $json.items.filter(i => i.active) }}
+  {{ $json.items.map(x => x.id) }}
+  {{ $json.items.reduce((s, i) => s + i.total, 0) }}
+
+  // Object
+  {{ Object.keys($json.data) }}
+
+--------------------------------------------------------------------------------
+6. n8n'E ÖZEL VERİ DÖNÜŞTÜRME FONKSİYONLARI
+--------------------------------------------------------------------------------
+n8n, JS'e ek olarak özel "data transformation functions" sunar
+(YALNIZCA expression editöründe, Code node'da değil):
+
+  // String
+  {{ $json.email.extractDomain() }}
+  {{ $json.text.extractEmail() }}
+  {{ $json.text.base64Encode() }}
+  {{ $json.text.base64Decode() }}
+
+  // Array
+  {{ $json.items.removeDuplicates() }}
+  {{ $json.list.first() }}  / .last()  / .sum()  / .average()
+
+  // Number, Date, Object için de zengin yardımcılar mevcuttur.
+Tam liste için: docs.n8n.io/code/builtin/data-transformation-functions/
+
+--------------------------------------------------------------------------------
+7. TARİH/SAAT (LUXON)
+--------------------------------------------------------------------------------
+n8n tarih işlemleri için Luxon kütüphanesini kullanır. $now ve $today
+birer Luxon DateTime nesnesidir.
+
+  {{ $now }}                          → Şimdi (workflow timezone)
+  {{ $now.toISO() }}                  → ISO string
+  {{ $now.toFormat("yyyy-MM-dd HH:mm") }}
+  {{ $now.plus({ days: 7 }) }}        → 7 gün ekle
+  {{ $now.minus(1, 'day').toISO() }}  → 1 gün çıkar
+  {{ $today.toFormat("yyyy-MM-dd") }}
+  {{ DateTime.fromISO($json.date).toFormat("dd/MM/yyyy") }}
+
+ÖNEMLİ: $now workflow'un saat dilimini kullanır (Workflow Settings >
+Timezone). UTC karışıklığına dikkat edin.
+
+--------------------------------------------------------------------------------
+8. JMESPATH İLE KARMAŞIK SORGULAMA
+--------------------------------------------------------------------------------
+  {{ $jmespath($json, "people[?age > `30`].name") }}
+JSON içinde gelişmiş sorgulama/filtreleme için kullanışlıdır.
+
+--------------------------------------------------------------------------------
+9. EXPRESSION SORUN GİDERME
+--------------------------------------------------------------------------------
+  * $json mevcut node'un GİRDİSİNE göredir; akışta değişir. Node A'da
+    çalışan ifade Node B'de çalışmayabilir → B'nin gerçek girdisini kontrol
+    et (INPUT paneli).
+  * $('NodeAdı') ile başvurulan node, mevcut node ÇALIŞMADAN ÖNCE çalışmış
+    ve execution path'te olmalı.
+  * Node adları büyük/küçük harf duyarlıdır: "Get Customer" ≠ "get customer".
+    Node'lara açıklayıcı isim verin ("HTTP Request3" kötü bir referanstır).
+  * Önizleme "[undefined]" gösteriyorsa: alan adı yanlış veya veri o item'da
+    yok. Optional chaining (?.) ve ?? ile koru.
+
+--------------------------------------------------------------------------------
+10. EXPRESSION vs CODE NODE vs DİĞER (Özet)
+--------------------------------------------------------------------------------
+  * Expression: Tek parametre, hafif dönüşüm, anında önizleme.
+  * Code node: Karmaşık mantık, çok satır, döngü, kütüphane.
+  * AI Transform (Cloud): Doğal dilden kod üretimi.
+  * Dönüştürme node'ları: No-code görsel (Aggregate, Sort, Split Out ...).
+================================================================================
